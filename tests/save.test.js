@@ -21,6 +21,22 @@ describe('guardado', () => {
     expect(() => parseSave(JSON.stringify({ version: 99 }))).toThrow(/newer version/);
   });
 
+  it('un guardado de una versión más nueva no se toca: solo lectura', () => {
+    const storage = memoryStorage();
+    const text = JSON.stringify({ version: SAVE_VERSION + 1, bestScore: 777 });
+    storage.setItem(SAVE_KEY, text);
+    const writes = [];
+    const spy = { ...storage, setItem: (k, v) => (writes.push(k), storage.setItem(k, v)), removeItem: (k) => (writes.push(k), storage.removeItem(k)) };
+    const s = new SaveStore(spy, CREATURE_IDS);
+    s.load();
+    expect(s.readOnly).toBe(true);
+    expect(s.write()).toBe(false);
+    s.recordCapture(1, false);
+    expect(writes).toEqual([]);
+    expect(storage.getItem(SAVE_KEY)).toBe(text);
+    expect(storage.getItem(`${SAVE_KEY}.corrupt`)).toBeNull();
+  });
+
   it('recupera un guardado corrupto y guarda una copia', () => {
     const storage = memoryStorage();
     storage.setItem(SAVE_KEY, '{esto no es json');

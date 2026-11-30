@@ -12,7 +12,7 @@ import { Preferences } from '@capacitor/preferences';
 import { logError } from './errors.js';
 
 /** Claves que se copian (guardado y partida a medias). */
-export const DURABLE_KEYS = ['beastbreaker.save', 'godbreaker.run'];
+export const DURABLE_KEYS = ['beastbreaker.save', 'beastbreaker.save.corrupt', 'godbreaker.run'];
 
 export const isNative = () => Capacitor.isNativePlatform();
 

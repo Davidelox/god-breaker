@@ -15,6 +15,15 @@ function fakePrefs(initial = {}) {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('nativeStorage', () => {
+  it('la copia del guardado dañado también va a Preferences', async () => {
+    const ls = memoryStorage();
+    const prefs = fakePrefs();
+    await setupNativeStorage(ls, prefs, true, null);
+    ls.setItem(`${SAVE_KEY}.corrupt`, '{roto');
+    await tick();
+    expect(prefs.m.get(`${SAVE_KEY}.corrupt`)).toBe('{roto');
+  });
+
   it('en el navegador no toca nada', async () => {
     const ls = memoryStorage();
     const prefs = fakePrefs({ [SAVE_KEY]: 'x' });

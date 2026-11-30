@@ -1,3 +1,4 @@
+// OBSOLETO: el icono actual es la propuesta A de scripts/icon-options.mjs (orbe dorado). Este script dibuja la versión anterior y pisaría los iconos web.
 // Genera los iconos de la app (pantalla de inicio del iPhone / Android) en public/icons/:
 // un orbe dorado agrietado (los bloques que se rompen) con una corona de rayos y trocitos que
 // saltan, sobre fondo nocturno, en pixel art.

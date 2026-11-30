@@ -26,9 +26,23 @@ try {
 // página ya se ha maquetado: en el iPhone la zona segura (env(safe-area-inset-*)) puede valer 0
 // en los primeros instantes y entonces la parte de arriba quedaría tapada por la isla.
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+// Se pide con un texto de muestra que cubre todos los trozos de la fuente (si no, solo baja el que
+// contiene el espacio y las letras con tilde o los símbolos salen con la fuente de reserva).
+const FONT_SAMPLE = ' AaÁáÑñ¡¿0123456789·•—–…“”‘’×÷→←↑↓★♥✓✕';
+async function loadFonts() {
+  const specs = ['8px "Press Start 2P"', '16px "VT323"'];
+  const timeout = new Promise((resolve) => setTimeout(resolve, 4000)); // sin fuente se juega igual
+  const load = async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await Promise.all(specs.map((spec) => document.fonts.load(spec, FONT_SAMPLE).catch((err) => logError('font', err))));
+      if (specs.every((spec) => document.fonts.check(spec, FONT_SAMPLE))) break;
+    }
+    await document.fonts.ready;
+  };
+  await Promise.race([load(), timeout]);
+}
 Promise.all([
-  document.fonts.load('8px "Press Start 2P"').catch((err) => logError('font', err)),
-  document.fonts.load('16px "VT323"').catch((err) => logError('font', err)),
+  loadFonts(),
   nextFrame().then(nextFrame),
   setupNativeStorage().catch((err) => logError('native-storage', err))
 ])

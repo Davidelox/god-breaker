@@ -1,0 +1,210 @@
+import { describe, it, expect, vi } from 'vitest';
+import { Ads, rollContinue, rollMaxSpell, withTimeout } from '../src/core/ads.js';
+import { ADS_CONFIG, MAX_AD_USES, CONTINUE_CHANCE, ADS_ENABLED } from '../src/config.js';
+import { AD_MAX_SPELLS } from '../src/data/specials.js';
+
+const sound = () => ({ hold: vi.fn(), release: vi.fn() });
+
+const listeners = {};
+function make({ enabled = true, consent = {}, fake = false } = {}) {
+  const plugin = {
+    requestConsentInfo: vi.fn(async () => ({ status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false, privacyOptionsRequirementStatus: 'REQUIRED', ...consent })),
+    showConsentForm: vi.fn(async () => ({ status: 'OBTAINED', canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' })),
+    initialize: vi.fn(async () => {}),
+    prepareRewardVideoAd: vi.fn(async () => ({})),
+    showRewardVideoAd: vi.fn(async () => ({ type: 'coin', amount: 1 })),
+    showPrivacyOptionsForm: vi.fn(async () => {}),
+    addListener: vi.fn(async (ev, fn) => {
+      listeners[ev] = fn;
+      return { remove: vi.fn(() => delete listeners[ev]) };
+    })
+  };
+  // por defecto el anuncio se cierra nada más ganar el premio
+  plugin.showRewardVideoAd.mockImplementation(async () => {
+    queueMicrotask(() => listeners.onRewardedVideoAdDismissed?.());
+    return { type: 'coin', amount: 1 };
+  });
+  const audio = sound();
+  return { ads: new Ads({ plugin, enabled, platform: 'ios', config: ADS_CONFIG, fake, audio }), plugin, audio };
+}
+
+describe('configuración de anuncios', () => {
+  it('solo hay ids de prueba de Google y hasta 3 MAX por partida', () => {
+    for (const p of Object.values({ ios: ADS_CONFIG.ios, android: ADS_CONFIG.android })) {
+      for (const id of Object.values(p)) expect(id).toMatch(/^ca-app-pub-3940256099942544\//);
+    }
+    expect(ADS_CONFIG.testing).toBe(true);
+    expect(ADS_ENABLED).toBe(true);
+    expect(MAX_AD_USES).toBe(3);
+  });
+
+  it('el menú de MAX tiene 6 hechizos y no incluye Shadow Bounce', () => {
+    expect(AD_MAX_SPELLS).toHaveLength(6);
+    expect(AD_MAX_SPELLS).not.toContain('sombra');
+  });
+});
+
+describe('anuncios en navegador (sin plataforma nativa)', () => {
+  it('no hacen nada ni lanzan errores', async () => {
+    const { ads, plugin, audio } = make({ enabled: false });
+    expect(ads.available).toBe(false);
+    expect(ads.ready('max')).toBe(false);
+    expect(await ads.ensureConsent()).toBe(false);
+    expect(await ads.preload('max')).toBe(false);
+    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'noad' });
+    expect(await ads.refreshPrivacy()).toBe(false);
+    expect(await ads.showPrivacyOptions()).toBe(false);
+    await ads.warmUp();
+    for (const fn of Object.values(plugin)) expect(fn).not.toHaveBeenCalled();
+    expect(audio.hold).not.toHaveBeenCalled();
+  });
+
+  it('la instancia por defecto en el navegador no tiene anuncios', async () => {
+    const { ads } = await import('../src/core/ads.js');
+    expect(ads.available).toBe(false);
+  });
+});
+
+describe('anuncios en la app', () => {
+  it('pide el consentimiento al pulsar, ve el anuncio entero y silencia el audio', async () => {
+    const { ads, plugin, audio } = make();
+    expect(ads.ready('max')).toBe(true); // antes de pedir el consentimiento se da por bueno
+    expect(plugin.requestConsentInfo).not.toHaveBeenCalled();
+    expect(await ads.show('max')).toEqual({ rewarded: true, reason: null });
+    expect(plugin.showConsentForm).toHaveBeenCalledOnce();
+    expect(plugin.initialize).toHaveBeenCalledWith({ maxAdContentRating: 'ParentalGuidance' });
+    expect(plugin.prepareRewardVideoAd).toHaveBeenCalledWith({ adId: ADS_CONFIG.ios.max, isTesting: true });
+    expect(audio.hold).toHaveBeenCalledOnce();
+    expect(audio.release).toHaveBeenCalledOnce();
+    expect(ads.privacyRequired).toBe(true);
+  });
+
+  it('cerrar el anuncio antes de tiempo no da premio y devuelve el audio', async () => {
+    const { ads, plugin, audio } = make();
+    plugin.showRewardVideoAd.mockRejectedValue({ code: 'REWARDED_AD_CANCELLED' });
+    expect(await ads.show('continue')).toEqual({ rewarded: false, reason: 'closed' });
+    expect(audio.release).toHaveBeenCalledOnce();
+  });
+
+  it('un error al mostrar no lanza', async () => {
+    const { ads, plugin } = make();
+    plugin.showRewardVideoAd.mockRejectedValue(new Error('boom'));
+    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'failed' });
+    plugin.requestConsentInfo.mockRejectedValue(new Error('boom'));
+    const b = make();
+    b.plugin.requestConsentInfo.mockRejectedValue(new Error('boom'));
+    expect(await b.ads.show('max')).toEqual({ rewarded: false, reason: 'consent' });
+  });
+
+  it('sin consentimiento no se pide ningún anuncio', async () => {
+    const { ads, plugin } = make();
+    plugin.showConsentForm.mockResolvedValue({ status: 'REQUIRED', canRequestAds: false });
+    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'consent' });
+    expect(plugin.prepareRewardVideoAd).not.toHaveBeenCalled();
+  });
+
+  it('sin anuncio cargado (sin conexión) devuelve noad y el botón queda en gris', async () => {
+    const { ads, plugin } = make({ consent: { status: 'NOT_REQUIRED', canRequestAds: true } });
+    plugin.prepareRewardVideoAd.mockRejectedValue(new Error('offline'));
+    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'noad' });
+    expect(plugin.showRewardVideoAd).not.toHaveBeenCalled();
+    expect(ads.ready('max')).toBe(false);
+  });
+
+  it('warmUp deja los anuncios cargados solo si ya hay consentimiento, sin formularios', async () => {
+    const a = make();
+    await a.ads.warmUp();
+    expect(a.plugin.showConsentForm).not.toHaveBeenCalled();
+    expect(a.plugin.prepareRewardVideoAd).not.toHaveBeenCalled();
+    const b = make({ consent: { status: 'OBTAINED', canRequestAds: true } });
+    await b.ads.warmUp();
+    expect(b.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(2);
+    expect(b.ads.ready('max') && b.ads.ready('continue')).toBe(true);
+  });
+
+  it('privacidad de anuncios: solo si el SDK lo pide', async () => {
+    const a = make({ consent: { privacyOptionsRequirementStatus: 'NOT_REQUIRED' } });
+    expect(await a.ads.refreshPrivacy()).toBe(false);
+    const b = make();
+    expect(await b.ads.refreshPrivacy()).toBe(true);
+    expect(await b.ads.showPrivacyOptions()).toBe(true);
+  });
+});
+
+describe('modo simulado (?debug&fakeads)', () => {
+  it('simula visto, cerrado antes y sin anuncio', async () => {
+    const { ads, plugin } = make({ enabled: false, fake: true });
+    expect(ads.available).toBe(true);
+    ads.fake = 'watch';
+    expect(await ads.show('max')).toEqual({ rewarded: true, reason: null });
+    ads.fake = 'closed';
+    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'closed' });
+    ads.fake = 'offline';
+    expect(ads.ready('max')).toBe(false);
+    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'noad' });
+    for (const fn of Object.values(plugin)) expect(fn).not.toHaveBeenCalled();
+  });
+});
+
+describe('tirada de continuar', () => {
+  it('50 %: gana por debajo y pierde en el umbral o por encima', () => {
+    expect(CONTINUE_CHANCE).toBe(0.5);
+    expect(rollContinue(() => 0)).toBe(true);
+    expect(rollContinue(() => 0.499)).toBe(true);
+    expect(rollContinue(() => 0.5)).toBe(false);
+    expect(rollContinue(() => 0.99)).toBe(false);
+  });
+
+  it('con aleatorio real sale en torno al 50 %', () => {
+    let n = 0;
+    for (let i = 0; i < 4000; i++) if (rollContinue()) n++;
+    expect(n).toBeGreaterThan(1800);
+    expect(n).toBeLessThan(2200);
+  });
+});
+
+describe('sorteo del hechizo MAX', () => {
+  it('con aleatorio inyectado recorre los 6 hechizos y nunca sale Shadow Bounce', () => {
+    const n = AD_MAX_SPELLS.length;
+    const got = AD_MAX_SPELLS.map((_, i) => rollMaxSpell(() => (i + 0.5) / n));
+    expect(got).toEqual(AD_MAX_SPELLS);
+    expect(rollMaxSpell(() => 0)).toBe(AD_MAX_SPELLS[0]);
+    expect(rollMaxSpell(() => 0.999999)).toBe(AD_MAX_SPELLS[n - 1]);
+    for (let i = 0; i < 500; i++) expect(rollMaxSpell()).not.toBe('sombra');
+  });
+});
+
+describe('anuncio: espera al cierre', () => {
+  it('no suelta el audio ni devuelve el resultado hasta el evento Dismissed, y quita el listener', async () => {
+    const { ads, plugin, audio } = make({ consent: { canRequestAds: true } });
+    plugin.showRewardVideoAd.mockImplementation(async () => ({ type: 'coin', amount: 1 })); // gana el premio, no cierra
+    let result = null;
+    const p = ads.show('continue').then((r) => (result = r));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(result).toBeNull();
+    expect(audio.release).not.toHaveBeenCalled();
+    listeners.onRewardedVideoAdDismissed();
+    await p;
+    expect(result).toEqual({ rewarded: true, reason: null });
+    expect(audio.release).toHaveBeenCalledTimes(1);
+    expect(listeners.onRewardedVideoAdDismissed).toBeUndefined();
+  });
+});
+
+describe('withTimeout', () => {
+  it('no espera sin límite a una promesa que no termina', async () => {
+    vi.useFakeTimers();
+    const done = vi.fn();
+    withTimeout(new Promise(() => {}), 3000).then(done);
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2);
+    expect(done).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
+
+  it('termina antes si la promesa termina, y no rechaza', async () => {
+    await expect(withTimeout(Promise.resolve(1), 3000)).resolves.toBe(1);
+    await expect(withTimeout(Promise.reject(new Error('x')), 3000)).resolves.toBeUndefined();
+  });
+});

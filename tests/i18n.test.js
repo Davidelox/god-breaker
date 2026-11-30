@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { t, setLang, getLang, godOf } from '../src/i18n.js';
+import { t, setLang, getLang, godOf, capsText, deviceLang } from '../src/i18n.js';
 import { ES } from '../src/data/es.js';
 import { MISSIONS } from '../src/data/missions.js';
 import { SPECIALS, ELEMENTS } from '../src/data/specials.js';
@@ -39,5 +39,22 @@ describe('idioma', () => {
     }
     for (const el of Object.values(ELEMENTS)) expect(t(el.short)).toMatch(/^[A-ZÑ]{3}$/);
     for (const ty of Object.values(TYPES)) expect(ES[ty.name], ty.name).toBeTruthy();
+  });
+
+  it('el idioma del dispositivo: español solo si el sistema está en español', () => {
+    expect(deviceLang({ language: 'es-ES' })).toBe('es');
+    expect(deviceLang({ language: 'es' })).toBe('es');
+    expect(deviceLang({ language: 'es_MX' })).toBe('es');
+    expect(deviceLang({ language: 'en-US' })).toBe('en');
+    expect(deviceLang({ language: 'fr-FR' })).toBe('en');
+    expect(deviceLang({})).toBe('en');
+  });
+
+  it('las mayúsculas pierden la tilde de vocal (la Ñ se queda) y el resto no se toca', () => {
+    expect(capsText('COLECCIÓN 241/600')).toBe('COLECCION 241/600');
+    expect(capsText('¡NUEVO RÉCORD!')).toBe('¡NUEVO RECORD!');
+    expect(capsText('ESPAÑOL')).toBe('ESPAÑOL');
+    expect(capsText('Colección')).toBe('Colección');
+    expect(capsText('MANTÉN\nMáximo')).toBe('MANTÉN\nMáximo');
   });
 });

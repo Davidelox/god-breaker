@@ -24,3 +24,6 @@ export const SPECIALS = [
 ];
 
 export const specialById = (id) => SPECIALS.find((s) => s.id === id) ?? null;
+
+// Hechizos que se pueden pedir con un anuncio (todos menos Shadow Bounce: su MAX da una vida extra)
+export const AD_MAX_SPELLS = SPECIALS.filter((s) => s.id !== 'sombra').map((s) => s.id);

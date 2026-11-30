@@ -99,6 +99,7 @@ export const BALL_R = 8; // radio del orbe (sprite de 8 px a escala 2: píxeles 
 export const WATER_BALL_R = 12; // orbes más grandes con Maremoto (escala 3); MAX: 14
 export const BALL_TEXTURE_R = 4; // radio del sprite 'ball' (8x8 px); se escala según el radio real
 export const SPAWN_ROW = 1; // la fila 0 (arriba del todo) siempre queda vacía
+export const ORB_TREMOR = 1; // px de temblor visual del orbe (solo dibujo, no la física); 0 lo apaga
 export const BALL_SPEED = 470; // px/s a x1 (antes 620: se sentía demasiado rápido)
 export const START_BALLS = 1;
 export const LAUNCH_DELAY = 150; // ms entre orbes a x1: separación de ~70 px (crece con la velocidad, ver SPACING_GROWTH)
@@ -108,12 +109,14 @@ export const SPEED_UNLOCKS = [[6, 100], [8, 200]];
 // A partir de BIG_VOLLEY orbes además salen más juntos
 export const BIG_VOLLEY = 100;
 export const BIG_VOLLEY_SPACING = 0.6; // separación entre orbes con BIG_VOLLEY o más (fracción de la normal)
-// Rebotes: tras cada rebote el orbe sale más lento y acelera hasta su velocidad (BOUNCE_SLOW / BOUNCE_RECOVER).
-export const BOUNCE_SLOW = 0.55; // velocidad justo después del rebote (fracción de la normal)
+// Rebotes: tras cada rebote el orbe sale algo más lento y acelera hasta su velocidad (BOUNCE_SLOW / BOUNCE_RECOVER).
+export const BOUNCE_SLOW = 0.8; // velocidad justo después del rebote (fracción de la normal; antes 0,55: aceleración muy marcada)
 export const BOUNCE_RECOVER = 6; // rapidez de la aceleración de vuelta (1/s): ~0,35 s hasta la velocidad normal
 // Golpe en la esquina de un bloque: desvío aleatorio del ángulo de salida, casi siempre pequeño.
 export const CORNER_JITTER = (12 * Math.PI) / 180;
 export const VERTICAL_LOCK_CHANCE = 0.02; // en un golpe de esquina, la bola sale en vertical pura
+export const WALL_VERTICAL_MIN = 0.95; // en una pared lateral: |vy|/velocidad mínima para contar como «casi vertical»
+export const WALL_VERTICAL_CHANCE = 0.75; // con la marca de esquina y trayectoria ≥ 95 % vertical al llegar a una pared: probabilidad de pasar a vertical recta (el Ataque vertical llega a los 4-5 rebotes verticales)
 
 // Contenido
 export const CREATURE_CHANCE = 0.11; // probabilidad de que un bloque nuevo sea una bestia
@@ -133,9 +136,11 @@ export const SHINY_GAIN = { perKillOver3: 8, legendary: 35, clear: 40, capture: 
 export const MAX_POWERS = 2; // poderes que se pueden guardar
 
 // Dificultad (ajustable)
-export const HP_PER_TURN = 1.3; // vida de los bloques nuevos = turno x esto (todos iguales)
+export const HP_PER_TURN = 1.2; // vida de los bloques nuevos = turno x esto (todos iguales)
+// Cada partida nueva multiplica la vida por turno por un factor al azar en [1 - x, 1 + x] (0 lo apaga). Sin aviso al jugador.
+export const DIFFICULTY_SWING = 0.45;
 // Desde el 4.º dios (turno 32) la vida de las filas nuevas crece cada vez más rápido:
-// + HP_RAMP x (turnos desde entonces)². Turno 50: +4 %; turno 70: +13 %; turno 100: +28 %.
+// + HP_RAMP x (turnos desde entonces)². Turno 50: +4 %; turno 70: +13 %; turno 100: +28 %. (para f = 1; la rampa también se multiplica por el factor de dificultad de la partida)
 export const HP_RAMP_FROM_TURN = 32;
 export const HP_RAMP = 0.008;
 export const CREATURE_HP_BONUS = 0.12; // criaturas: +12 % de vida...
@@ -157,7 +162,14 @@ export const MAGIC_GAIN = { plain: 4, creature: 10, boss: 40 };
 export const RARITY_WEIGHTS = [[1, 50], [2, 30], [3, 20]];
 // En un lanzamiento con hechizo, lo que suma al medidor gold se reduce a la mitad
 export const SHINY_MAGIC_FACTOR = 0.5;
-export const BOSS_HP = (turn) => 20 + turn * 8;
+export const BOSS_HP = (turn) => 12 + turn * 6;
 export const RARITY_NAMES = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Legendary' };
 
 export const DEBUG = params.has('debug');
+
+// Páginas públicas (política de privacidad y soporte). David las rellena al publicarlas; vacías = el botón de Ajustes no aparece.
+export const PRIVACY_URL = '';
+export const SUPPORT_URL = '';
+
+// Anuncios aparcados (no están en el build de 1.0; código en archive/anuncios/). Run.js aún sanea este tope.
+export const MAX_AD_USES = 3; // hechizos MAX por anuncio en cada partida

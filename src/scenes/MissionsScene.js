@@ -7,7 +7,7 @@ import { hasRun } from '../core/run.js';
 import { TYPES, hexToNum } from '../data/types.js';
 import { BALL_TYPES } from '../data/balls.js';
 import { TITLES, avatarName } from '../data/profile.js';
-import { text, makeButton, drawPanel, fitCamera, fullRect, showTip, COLORS } from '../gfx/ui.js';
+import { text, makeButton, drawPanel, fitCamera, fullRect, showTip, COLORS, BTN_DARK } from '../gfx/ui.js';
 import { audio } from '../audio/audio.js';
 import { t as tr } from '../i18n.js';
 
@@ -47,14 +47,14 @@ export default class MissionsScene extends Phaser.Scene {
         this.tab = id;
         this.page = 0;
         this.render();
-      })
+      }, BTN_DARK)
     );
     this.badges = this.add.container(0, 0).setDepth(5);
     this.layer = this.add.container(0, 0);
     this.pageText = text(this, W / 2, H - 62, '', 8, '#a8b4cc').setOrigin(0.5);
-    makeButton(this, 44, H - 30, 56, 34, '<', () => this.go(-1), { size: 16 });
-    makeButton(this, W / 2, H - 30, 150, 34, 'BACK', () => this.scene.start('title'));
-    makeButton(this, W - 44, H - 30, 56, 34, '>', () => this.go(1), { size: 16 });
+    makeButton(this, 44, H - 30, 56, 34, '<', () => this.go(-1), { size: 16, ...BTN_DARK });
+    makeButton(this, W / 2, H - 30, 150, 34, 'BACK', () => this.scene.start('title'), BTN_DARK);
+    makeButton(this, W - 44, H - 30, 56, 34, '>', () => this.go(1), { size: 16, ...BTN_DARK });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start('title'));
     this.render();
   }

@@ -5,12 +5,11 @@ import { CREATURES, LEGENDARIES } from '../data/creatures.js';
 import { MISSIONS, unlockedOrigins } from '../data/missions.js';
 import { TYPE_ORDER } from '../data/types.js';
 import { unlockedTitles, unlockedAvatars, TITLES, AVATARS } from '../data/profile.js';
-import { text, makeButton, drawPanel, fitCamera, fullRect, COLORS } from '../gfx/ui.js';
+import { text, makeButton, drawPanel, fitCamera, fullRect, COLORS, BTN_DARK as DARK_BTN } from '../gfx/ui.js';
 import { t as tr } from '../i18n.js';
 
 const fmt = (n) => String(Math.floor(n ?? 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const ROW_H = 36;
-const DARK_BTN = { fill: 0x2a1e44, border: 0xd8a030, textColor: '#ffe27a' };
 
 export default class StatsScene extends Phaser.Scene {
   constructor() {

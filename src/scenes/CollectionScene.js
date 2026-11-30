@@ -4,13 +4,13 @@ import { CREATURES } from '../data/creatures.js';
 import { PANTHEON_NAMES } from '../data/bestiary.js';
 import { TYPES, TYPE_ORDER, hexToNum } from '../data/types.js';
 import { addCreatureImage } from '../gfx/sprites.js';
-import { text, makeButton, makePanel, fitCamera, fullRect, COLORS } from '../gfx/ui.js';
-import { t as tr, godOf } from '../i18n.js';
+import { text, makeButton, makePanel, fitCamera, fullRect, COLORS, BTN_DARK, PANEL_DARK } from '../gfx/ui.js';
+import { t as tr, godOf, capsText } from '../i18n.js';
 import { unlockedOrigins, unlockMissionFor, claimMissions } from '../data/missions.js';
 import { hasRun } from '../core/run.js';
 
 const GRID_COLS = 5;
-const CELL_W = 68;
+const CELL_W = Math.min(68, Math.floor((W - 16) / GRID_COLS)); // con margen a los lados
 const CELL_H = 62;
 const GRID_X = (W - GRID_COLS * CELL_W) / 2;
 // Selector de mitología: dos filas de botones (ALL + 14 orígenes) y debajo el nombre y el progreso
@@ -19,13 +19,13 @@ const SECTION_ROW_H = 24;
 const SECTION_LABEL_Y = SECTION_Y + SECTION_ROW_H * 2 - 2;
 const GRID_Y = SECTION_LABEL_Y + 14;
 // Filas que caben entre el selector y los controles de abajo (más en pantallas altas)
-const GRID_ROWS = Math.max(5, Math.floor((H - 122 - GRID_Y) / CELL_H));
+const GRID_ROWS = Math.max(5, Math.floor((H - 126 - GRID_Y) / CELL_H));
 const PER_PAGE = GRID_COLS * GRID_ROWS;
 // Secciones: todas las bestias y una por mitología
 const SECTIONS = ['all', ...TYPE_ORDER];
 // Color del marco de cada casilla según la rareza (4 = dios: dorado)
 const RARITY_FRAME = { 1: 0x58c878, 2: 0x4c8cf0, 3: 0xa060e8, 4: COLORS.gold };
-const sectionName = (s) => (s === 'all' ? tr('ALL BEASTS') : tr(TYPES[s].name).toUpperCase());
+const sectionName = (s) => (s === 'all' ? tr('ALL BEASTS') : capsText(tr(TYPES[s].name).toUpperCase()));
 
 export default class CollectionScene extends Phaser.Scene {
   constructor() {
@@ -86,7 +86,7 @@ export default class CollectionScene extends Phaser.Scene {
       const y = SECTION_Y + row * SECTION_ROW_H;
       const fill = s === 'all' ? 0x3a4668 : hexToNum(TYPES[s].dark);
       this.sectionBtns[s] = makeButton(this, x, y, bw - 3, SECTION_ROW_H - 3, s === 'all' ? 'ALL' : TYPES[s].short, () => this.setSection(s), {
-        fill, textColor: '#ffffff'
+        fill, textColor: '#ffffff', hit: SECTION_ROW_H // las filas se tocan: la zona táctil no puede pasar de su fila
       });
       // Orígenes aún bloqueados (se abren con las misiones de desbloqueo): botón apagado
       if (s !== 'all' && !this.open.has(s)) this.sectionBtns[s].setAlpha(0.4);
@@ -95,12 +95,12 @@ export default class CollectionScene extends Phaser.Scene {
 
     this.gridLayer = this.add.container(0, 0);
     this.pageText = text(this, W / 2, H - 70, '', 8, '#a8b4cc').setOrigin(0.5);
-    makeButton(this, W / 2 - 80, H - 70, 50, 26, '<', () => this.go(-1), { size: 16 });
-    makeButton(this, W / 2 + 80, H - 70, 50, 26, '>', () => this.go(1), { size: 16 });
+    makeButton(this, W / 2 - 76, H - 70, 50, 30, '<', () => this.go(-1), { size: 16, ...BTN_DARK });
+    makeButton(this, W / 2 + 76, H - 70, 50, 30, '>', () => this.go(1), { size: 16, ...BTN_DARK });
     // Saltos de 10 páginas para secciones grandes
     this.jumpBtns = [
-      makeButton(this, W / 2 - 140, H - 70, 50, 26, '<<', () => this.go(-10)),
-      makeButton(this, W / 2 + 140, H - 70, 50, 26, '>>', () => this.go(10))
+      makeButton(this, W / 2 - 128, H - 70, 46, 30, '<<', () => this.go(-10), BTN_DARK),
+      makeButton(this, W / 2 + 128, H - 70, 46, 30, '>>', () => this.go(10), BTN_DARK)
     ];
     this.input.keyboard?.on('keydown-LEFT', () => this.go(-1));
     this.input.keyboard?.on('keydown-RIGHT', () => this.go(1));
@@ -109,31 +109,32 @@ export default class CollectionScene extends Phaser.Scene {
 
     // Filtro: solo las capturadas
     const filterLabel = () => tr('CAUGHT: {0}', tr(this.onlyCaught ? 'ON' : 'OFF'));
-    this.filterBtn = makeButton(this, W / 2 - 80, H - 104, 150, 24, filterLabel(), () => {
+    this.filterBtn = makeButton(this, W / 2 - 80, H - 106, 150, 30, filterLabel(), () => {
       this.onlyCaught = !this.onlyCaught;
       this.registry.set('collectionOnlyCaught', this.onlyCaught);
       this.filterBtn.setLabel(filterLabel()).setSelected(this.onlyCaught);
       this.page = 0;
       this.drawGrid();
-    }).setSelected(this.onlyCaught);
+    }, BTN_DARK).setSelected(this.onlyCaught);
     // Filtro: solo los legendarios (dioses)
     const godsLabel = () => tr('GODS: {0}', tr(this.onlyGods ? 'ON' : 'OFF'));
-    this.godsBtn = makeButton(this, W / 2 + 80, H - 104, 150, 24, godsLabel(), () => {
+    this.godsBtn = makeButton(this, W / 2 + 80, H - 106, 150, 30, godsLabel(), () => {
       this.onlyGods = !this.onlyGods;
       this.registry.set('collectionOnlyGods', this.onlyGods);
       this.godsBtn.setLabel(godsLabel()).setSelected(this.onlyGods);
       this.page = 0;
       this.drawGrid();
-    }).setSelected(this.onlyGods);
+    }, BTN_DARK).setSelected(this.onlyGods);
     this.emptyText = text(this, W / 2, GRID_Y + 150, '', 8, '#a8b4cc').setOrigin(0.5);
     this.drawGrid();
 
-    makeButton(this, 90, H - 28, 150, 32, 'BACK', () => this.scene.start('title'));
-    this.shinyBtn = makeButton(this, W - 90, H - 28, 150, 32, 'SHOW GOLD', () => {
+    const bw2 = Math.min(150, (W - 28) / 2);
+    makeButton(this, 12 + bw2 / 2, H - 30, bw2, 34, 'BACK', () => this.scene.start('title'), BTN_DARK);
+    this.shinyBtn = makeButton(this, W - 12 - bw2 / 2, H - 30, bw2, 34, 'SHOW GOLD', () => {
       this.showShiny = !this.showShiny;
-      this.shinyBtn.setLabel(this.showShiny ? 'SHOW NORMAL' : 'SHOW GOLD');
+      this.shinyBtn.setLabel(this.showShiny ? 'SHOW NORMAL' : 'SHOW GOLD').setSelected(this.showShiny);
       this.drawGrid();
-    });
+    }, BTN_DARK);
   }
 
   go(d) {
@@ -191,9 +192,10 @@ export default class CollectionScene extends Phaser.Scene {
       g.fillStyle(owned ? hexToNum(TYPES[c.type].dark) : 0x182038);
       g.fillRect(cx - CELL_W / 2 + 2, cy - CELL_H / 2 + 2, CELL_W - 4, CELL_H - 4);
       // Marco según la rareza: verde común, azul poco común, morado rara y dorado los dioses
-      g.lineStyle(2, RARITY_FRAME[c.rarity] ?? COLORS.gold, owned ? 1 : 0.6);
+      // (los orígenes aún bloqueados llevan marco neutro: el color no debe delatar la rareza)
+      g.lineStyle(2, this.open.has(c.type) ? RARITY_FRAME[c.rarity] ?? COLORS.gold : 0x3a4668, owned ? 1 : 0.6);
       g.strokeRect(cx - CELL_W / 2 + 3, cy - CELL_H / 2 + 3, CELL_W - 6, CELL_H - 6);
-      const img = addCreatureImage(this, cx, cy - 6, c.id, this.showShiny, c.legendary ? 2 : 2.5);
+      const img = addCreatureImage(this, cx, cy - 3, c.id, this.showShiny, c.legendary ? 1.8 : 2.1);
       // Capturada: color normal. Vista pero no capturada: transparente. Nunca vista: silueta negra.
       // (En la vista gold, todas las que no tienes en gold salen como silueta.)
       const seen = !this.showShiny && this.save.isSeen(c.id);
@@ -218,7 +220,7 @@ export default class CollectionScene extends Phaser.Scene {
     const entry = this.save.entry(c.id);
     const layer = this.add.container(0, 0).setDepth(10);
     const dim = fullRect(this, 0x000000, 0.6).setInteractive();
-    const panel = makePanel(this, 30, 150, W - 60, 300);
+    const panel = makePanel(this, 30, 150, W - 60, 300, PANEL_DARK);
     layer.add([dim, panel]);
     const known = !!entry;
     const seen = this.save.isSeen(c.id);
@@ -240,7 +242,7 @@ export default class CollectionScene extends Phaser.Scene {
           tr('Gold: {0}', shinyOwned ? tr('yes ({0})', entry.shinyCount) : tr('no'))
         ]
       : [`#${String(c.id).padStart(2, '0')} ${seen ? c.name : '???'}`, tr('Origin: {0}', tr(t.name)), origin, tr(seen ? 'Seen, not captured yet' : 'Not captured yet')];
-    layer.add(text(this, W / 2, 340, lines.join('\n'), 8, COLORS.inkHex).setOrigin(0.5));
-    layer.add(makeButton(this, W / 2, 420, 140, 30, 'CLOSE', () => layer.destroy()));
+    layer.add(text(this, W / 2, 340, lines.join('\n'), 8, '#e8dcc0').setOrigin(0.5));
+    layer.add(makeButton(this, W / 2, 418, 150, 34, 'CLOSE', () => layer.destroy(), BTN_DARK));
   }
 }

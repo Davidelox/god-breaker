@@ -1,7 +1,8 @@
+import { wallVerticalLock, wallVerticalAttackAt, verticalAttackDue, isNearVertical } from '../core/wallVertical.js';
 import Phaser from 'phaser';
 import {
   W, H, FULL_H, SAFE_TOP, COLS, ROWS, CELL, BOARD_X, BOARD_TOP, BOARD_BOTTOM, BOARD_RIGHT, WALL_L, WALL_R, LAUNCH_Y, BOARD_FLOOR_Y, HUD_EXTRA, BOTTOM_EXTRA,
-  BALL_R, BALL_SPEED, START_BALLS, LAUNCH_DELAY, CREATURE_CHANCE, CREATURE_FROM_TURN, CAUGHT_WEIGHT, BOSS_EVERY, GOD_W, GOD_H, SHINY_RATE,
+  BALL_R, BALL_SPEED, ORB_TREMOR, START_BALLS, LAUNCH_DELAY, CREATURE_CHANCE, CREATURE_FROM_TURN, CAUGHT_WEIGHT, BOSS_EVERY, GOD_W, GOD_H, SHINY_RATE,
   BALL_TEXTURE_R, VERTICAL_LOCK_CHANCE, SPEEDS, SPEED_UNLOCKS, BIG_VOLLEY, BIG_VOLLEY_SPACING, HP_RAMP_FROM_TURN, HP_RAMP, WATER_BALL_R, SPAWN_ROW, BOUNCE_SLOW, BOUNCE_RECOVER, CORNER_JITTER,
   SHINY_BOOST_RATE, SHINY_BOOST_TURNS, SHINY_METER_MAX, SHINY_GAIN, MAX_POWERS,
   HP_PER_TURN, CREATURE_HP_BONUS, CREATURE_HP_PER_RARITY, BALLS_PER_TURN, PICKUP_CHANCE, PICKUP_COOLDOWN, rowBlocksFor, MAGIC_GAIN, RARITY_WEIGHTS, SHINY_MAGIC_FACTOR, BOSS_HP
@@ -12,17 +13,19 @@ import { SPECIAL_COST, specialById, ELEMENTS } from '../data/specials.js';
 import { BALL_TYPES, BALL_ORDER, captureChance, rollRewardBall, rollPower } from '../data/balls.js';
 import { checkTips } from './tutorial.js';
 import { t as tr } from '../i18n.js';
-import { loadRun, saveRun, clearRun } from '../core/run.js';
+import { loadRun, saveRun, clearRun, settleTurnSnap, rollDifficulty } from '../core/run.js';
 import { creatureKey, addCreatureImage, texScale, blockBgKey, blockBgOrigin, HP_FONT, setCommonOrb, godFrameKeys, creatureBlinkKey } from '../gfx/sprites.js';
 import { GOD_FRAME_MS } from '../gfx/gods.js';
 import { stageTextures, STAGE_FOR_ORIGIN } from '../gfx/stage.js';
 import { currentAvatar, avatarOrb } from '../data/profile.js';
 import { text, bodyText, makeButton, makePanel, drawPanel, drawGoldPanel, GOLD_UI, floatText, makeAudioToggles, fitCamera, fullRect, showTip, COLORS } from '../gfx/ui.js';
 import { weightedPick, randInt, shuffle } from '../core/rng.js';
+import { orbTremor } from '../core/tremor.js';
 import { logError } from '../core/errors.js';
 import { Weather } from '../gfx/weather.js';
 import { audio } from '../audio/audio.js';
 import { haptics } from '../core/haptics.js';
+import { gameServices } from '../core/gameServices.js';
 import { newlyCompleted, unlockedOrigins, claimMissions, claimableMissions, isOriginMission } from '../data/missions.js';
 
 const PLAIN_COLORS = [0x5ab0e8, 0x58c878, 0xe8c040, 0xe88a40, 0xe05858, 0xb860d8, 0x8860e8];
@@ -50,7 +53,7 @@ const COMBO_COLORS = ['#ffffff', '#ffe27a', '#ffa040', '#ff70c0', '#70e8ff'];
 const MICRO_STOP_GAP = 350; // ms mínimos entre micropausas (con muchos orbes no debe congelarse)
 const SHADOW_COLOR = 0xb494f0;
 // Sin tildes en mayúsculas: la fuente pixel no tiene esos glifos.
-const upper = (str) => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+const upper = (str) => str.toUpperCase(); // la fuente pixel sí tiene mayúsculas con tilde
 /** Mezcla dos colores 0xRRGGBB: f = 0 da a, f = 1 da b. */
 const mixColor = (a, b, f) => {
   const m = (sh) => Math.round(((a >> sh) & 255) * (1 - f) + ((b >> sh) & 255) * f) << sh;
@@ -71,6 +74,8 @@ export default class GameScene extends Phaser.Scene {
   init(data) {
     this.save = this.registry.get('save');
     // CONTINUE: partida guardada automáticamente; si no, partida nueva (se borra la anterior)
+    this.turnSnap = null;
+    this.gameRecorded = false;
     this.resumeRun = data?.resume ? loadRun(undefined, (id) => !!creatureById(id)) : null;
     if (!this.resumeRun) clearRun();
     this.restoring = false;
@@ -79,7 +84,9 @@ export default class GameScene extends Phaser.Scene {
     this.score = 0;
     this.ballCount = START_BALLS;
     // Valores de dificultad (en la escena para poder ajustarlos y simularlos)
-    this.hpPerTurn = HP_PER_TURN;
+    // Dificultad oculta de la partida: se sortea al empezar y se guarda con ella (continuar no la repite)
+    this.difficulty = this.resumeRun ? this.resumeRun.diff : rollDifficulty();
+    this.hpPerTurn = HP_PER_TURN * this.difficulty;
     this.pickupChance = PICKUP_CHANCE;
     this.pickupCooldown = 0; // turnos que faltan para que pueda salir otra bola extra
     this.legendBag = []; // legendarios pendientes de salir, en orden aleatorio
@@ -199,7 +206,11 @@ export default class GameScene extends Phaser.Scene {
     this.updateBossWarning();
     this.refreshHud();
     this.refreshSpecials();
-    this.autoSave();
+    if (this.resumeRun?.defeated) {
+      // Partida guardada tras perder: sin autoSave (no se puede repetir el turno), directa a la derrota
+      this.state = 'resolving';
+      this.time.delayedCall(250, () => this.sys.isActive() && this.onDefeat());
+    } else this.autoSave();
     this.time.delayedCall(450, () => checkTips(this));
   }
 
@@ -366,12 +377,12 @@ export default class GameScene extends Phaser.Scene {
     const big = b >= 40;
     const barY = BOARD_FLOOR_Y + 10 + Math.round(b * 0.12);
     this.barY = barY;
-    text(this, 6, barY, 'MAGIC', 8, '#4ce0e8').setOrigin(0, 0);
+    text(this, 3, barY, 'MAGIC', 8, '#4ce0e8').setOrigin(0, 0);
     text(this, W / 2 + 4, barY, 'GOLD', 8, '#ffd84a').setOrigin(0, 0);
     this.energyG = this.add.graphics();
     // Aviso sobre cada barra cuando está bloqueada (2 hechizos guardados / turnos de oro)
-    this.magicLock = text(this, 50 + (W / 2 - 58) / 2, barY + 4, 'FULL', 8, '#ffffff').setOrigin(0.5).setStroke('#101828', 3).setDepth(1).setVisible(false);
-    this.goldLock = text(this, W / 2 + 46 + (W / 2 - 52) / 2, barY + 4, 'ACTIVE', 8, '#fff4c8').setOrigin(0.5).setStroke('#5a3c00', 3).setDepth(1).setVisible(false);
+    this.magicLock = text(this, 50 + (W / 2 - 58) / 2, barY + 4, 'FULL', 8, '#ffffff').setOrigin(0.5).setDepth(1).setVisible(false);
+    this.goldLock = text(this, W / 2 + 46 + (W / 2 - 52) / 2, barY + 4, 'ACTIVE', 8, '#fff4c8').setOrigin(0.5).setDepth(1).setVisible(false);
     const bh = Math.min(84, 44 + b * 0.55);
     this.slotH = bh;
     const by = b ? Math.round((barY + 16 + H - 8) / 2) : BOTTOM_BAR_Y;
@@ -638,10 +649,12 @@ export default class GameScene extends Phaser.Scene {
     this.toastBusy = true;
     const layer = this.add.container(0, -60).setDepth(45);
     // El texto largo pasa a varias líneas y el panel crece con él.
-    const label = text(this, W / 2, 0, item.msg, 8, item.color, { wordWrap: { width: W - 64 } }).setOrigin(0.5, 0);
-    const h = label.height + 16;
-    label.setY(BOARD_TOP + 6 + 8);
-    layer.add(makePanel(this, 20, BOARD_TOP + 6, W - 40, h));
+    // Va en la fila 0 (siempre vacía), por debajo de la greca del HUD: no tapa bloques
+    const label = text(this, W / 2, 0, item.msg, 8, item.color, { wordWrap: { width: W - 56 } }).setOrigin(0.5, 0);
+    const top = BOARD_TOP + 10;
+    const h = Math.min(label.height + 12, CELL - 12);
+    label.setY(top + 6);
+    layer.add(makePanel(this, 20, top, W - 40, h));
     layer.add(label);
     this.tweens.add({
       targets: layer, y: 0, duration: 160, ease: 'Back.easeOut',
@@ -840,7 +853,7 @@ export default class GameScene extends Phaser.Scene {
   /** Vida de los bloques nuevos del turno t: progresiva y la misma para todos. */
   baseHp(t) {
     const ramp = Math.max(0, t - HP_RAMP_FROM_TURN);
-    return Math.max(1, Math.round(t * this.hpPerTurn + HP_RAMP * ramp * ramp));
+    return Math.max(1, Math.round(t * this.hpPerTurn + HP_RAMP * this.difficulty * ramp * ramp));
   }
 
   /**
@@ -1222,6 +1235,7 @@ export default class GameScene extends Phaser.Scene {
     this.kickLauncher();
     this.balls.push({
       extra,
+      tremorId: this.launchedCount,
       x: this.shotX,
       y: LAUNCH_Y - 1,
       r,
@@ -1260,9 +1274,11 @@ export default class GameScene extends Phaser.Scene {
     if (this.state === 'over') return;
     let dt = Math.min(delta, 50) / 1000;
     // Pausa de impacto (al derrotar a un legendario): las bolas van a cámara lenta un instante
+    let slow = 1;
     if (this.hitStop > 0) {
       this.hitStop -= dt;
       dt *= 0.15;
+      slow = 0.15;
     }
     this.weather.update(dt);
     this.drawBolts(dt);
@@ -1292,7 +1308,7 @@ export default class GameScene extends Phaser.Scene {
     // A más velocidad los orbes salen algo más espaciados (en distancia) para no saturar la pantalla
     // Con BIG_VOLLEY orbes o más salen más juntos, para que el turno no se haga largo
     const packed = this.shotBase >= BIG_VOLLEY ? 1 / BIG_VOLLEY_SPACING : 1;
-    if (this.launchTimer) this.launchTimer.timeScale = (packed * speed) / (1 + SPACING_GROWTH * (speed - 1));
+    if (this.launchTimer) this.launchTimer.timeScale = (slow * packed * speed) / (1 + SPACING_GROWTH * (speed - 1)); // la micropausa también frena el lanzador
 
     const total = dt * speed;
     const steps = Math.max(1, Math.ceil((total * BALL_SPEED) / 3));
@@ -1319,16 +1335,18 @@ export default class GameScene extends Phaser.Scene {
       } else if (b.img) {
         // Si ha rebotado en este fotograma, se dibuja tocando la pared o el bloque (a mucha
         // velocidad, si no, el rebote ocurre entre dos fotogramas y nunca se ve el contacto).
+        // El temblor se suma solo al dibujo (sprite y estela); b.x / b.y no se tocan
+        const tr = orbTremor(this.shotTime, b.tremorId, ORB_TREMOR);
         if (b.contact) {
-          b.img.setPosition(b.contact.x, b.contact.y);
-          b.trail.push(b.contact.x, b.contact.y);
+          b.img.setPosition(b.contact.x + tr.x, b.contact.y + tr.y);
+          b.trail.push(b.contact.x + tr.x, b.contact.y + tr.y);
           b.contact = null;
           this.orientBall(b, speed, true);
         } else {
-          b.img.setPosition(b.x, b.y);
+          b.img.setPosition(b.x + tr.x, b.y + tr.y);
           this.orientBall(b, speed, false);
         }
-        b.trail.push(b.x, b.y);
+        b.trail.push(b.x + tr.x, b.y + tr.y);
         if (b.trail.length > TRAIL_POINTS * 2) b.trail.splice(0, 2);
       }
     }
@@ -1442,6 +1460,15 @@ export default class GameScene extends Phaser.Scene {
     if (this.impacts.length < 60) this.impacts.push({ x: ix, y: iy, ttl: IMPACT_TTL, color: b.trailColor });
   }
 
+  /** Pared lateral con la marca de esquina y trayectoria casi vertical: pasa a vertical recta; el Ataque vertical llega a los 4 o 5 rebotes verticales. */
+  wallVertical(b, lock) {
+    if (!lock || b.verticalDone) return;
+    b.vx = lock.vx;
+    b.vy = lock.vy;
+    b.vBounces = 0;
+    b.vAttackAt = wallVerticalAttackAt();
+  }
+
   stepBall(b, s) {
     b.x += b.vx * s * b.k;
     b.y += b.vy * s * b.k;
@@ -1449,17 +1476,25 @@ export default class GameScene extends Phaser.Scene {
     if (b.k < 1) b.k = Math.min(1, b.k + (1 - b.k) * Math.min(1, s * BOUNCE_RECOVER) + 0.0005);
     if (b.x < WALL_L + b.r) {
       b.x = WALL_L + b.r;
+      // Solo si iba hacia la pared (un orbe grande lanzado junto a ella la «toca» aunque se aleje)
+      const lock = b.vx < 0 ? wallVerticalLock(b.vx, b.vy, b.cornerVertical) : null;
+      if (b.vx < 0) b.cornerVertical = false; // una sola tirada por marca: si falla, no reintenta en la otra pared
       b.vx = Math.abs(b.vx);
       this.bounced(b, WALL_L, b.y);
+      this.wallVertical(b, lock);
     } else if (b.x > WALL_R - b.r) {
       b.x = WALL_R - b.r;
+      const lock = b.vx > 0 ? wallVerticalLock(b.vx, b.vy, b.cornerVertical) : null;
+      if (b.vx > 0) b.cornerVertical = false;
       b.vx = -Math.abs(b.vx);
       this.bounced(b, WALL_R, b.y);
+      this.wallVertical(b, lock);
     }
     let verticalBounce = false;
     if (b.y < BOARD_TOP + b.r) {
       b.y = BOARD_TOP + b.r;
       b.vy = Math.abs(b.vy);
+      if (b.cornerVertical) b.cornerVertical = isNearVertical(b.vx, b.vy);
       verticalBounce = b.vx === 0;
       this.bounced(b, b.x, BOARD_TOP);
     }
@@ -1561,6 +1596,7 @@ export default class GameScene extends Phaser.Scene {
         // el orbe queda en vertical (Ataque vertical).
         const onCorner = (b.x < shrinkX0 || b.x > shrinkX1) && (b.y < shrinkY0 || b.y > shrinkY1);
         if (onCorner) this.cornerBounce(b);
+        else if (b.cornerVertical) b.cornerVertical = isNearVertical(b.vx, b.vy);
         hitNow = true;
       }
 
@@ -1583,7 +1619,7 @@ export default class GameScene extends Phaser.Scene {
       break;
     }
     if (verticalBounce) this.noteVerticalBounce(b);
-    else if (b.vx !== 0) b.vBounces = 0;
+    else if (b.vx !== 0) { b.vBounces = 0; b.vAttackAt = null; }
 
     // Evita bolas atrapadas rebotando casi en horizontal.
     if (Math.abs(b.vy) < BALL_SPEED * 0.08) {
@@ -1605,16 +1641,19 @@ export default class GameScene extends Phaser.Scene {
    * Golpe en la esquina de un bloque: el orbe sale casi siempre hacia donde debe, con un pequeño
    * desvío aleatorio (media de tres números: los desvíos grandes son raros, hasta CORNER_JITTER).
    * Muy de vez en cuando queda en vertical, que es lo que permite el Ataque vertical.
+   * Si sale ≥ 95 % vertical, el orbe queda marcado (`cornerVertical`) para la regla de pared.
    */
   cornerBounce(b) {
     if (Math.random() < VERTICAL_LOCK_CHANCE) {
       b.vy = (b.vy < 0 ? -1 : 1) * BALL_SPEED;
       b.vx = 0;
+      b.cornerVertical = true;
       return;
     }
     const jitter = ((Math.random() + Math.random() + Math.random()) / 1.5 - 1) * CORNER_JITTER;
     const cos = Math.cos(jitter), sin = Math.sin(jitter);
     [b.vx, b.vy] = [b.vx * cos - b.vy * sin, b.vx * sin + b.vy * cos];
+    b.cornerVertical = isNearVertical(b.vx, b.vy);
   }
 
   takePickup(p) {
@@ -1686,7 +1725,7 @@ export default class GameScene extends Phaser.Scene {
 
   noteVerticalBounce(b) {
     b.vBounces = (b.vBounces ?? 0) + 1;
-    if (b.vBounces >= VERTICAL_ATTACK_BOUNCES && !b.verticalDone) this.verticalAttack(b);
+    if (verticalAttackDue(b.vBounces, b.vAttackAt, VERTICAL_ATTACK_BOUNCES) && !b.verticalDone) this.verticalAttack(b);
   }
 
   /** Bola atrapada en vertical: rompe la columna entera, con bonus. */
@@ -2019,7 +2058,7 @@ export default class GameScene extends Phaser.Scene {
     // Indicador durante el lanzamiento
     const tag = max ? `${tr(main.short)} MAX` : specials.map((sp) => tr(ELEMENTS[sp.type].short)).join('+');
     this.powerTag?.destroy();
-    this.powerTag = text(this, BOARD_X + 4, LAUNCH_Y - 2, tag, 8, max || combo ? COLORS.goldHex : '#ffffff').setOrigin(0, 0.5).setDepth(6).setStroke('#101828', 3);
+    this.powerTag = text(this, BOARD_X + 8, LAUNCH_Y - 2, tag, 8, max || combo ? COLORS.goldHex : '#ffffff').setOrigin(0, 0.5).setDepth(6).setStroke('#101828', 3);
   }
 
   /**
@@ -2457,6 +2496,10 @@ export default class GameScene extends Phaser.Scene {
       } else st.godStreak = 0;
       this.save.write();
     }
+    // La captura se registra ya (colección, partida y puntos): la animación es solo un efecto y
+    // no se pierde nada si se sale o se cierra la app durante ella
+    const res = success ? this.recordCaptureNow(c, shiny, sid) : null;
+    settleTurnSnap(this.turnSnap, blk, success ? { id: c.id, shiny } : null, undefined, success ? (shiny ? 1000 : 100) : 0);
     this.pendingCaptures++;
     const scale = blk.kind === 'boss' ? 3 : 2;
     const spr = addCreatureImage(this, x, y, c.id, shiny, scale).setDepth(30);
@@ -2473,7 +2516,7 @@ export default class GameScene extends Phaser.Scene {
           onComplete: () => {
             orb.setAngle(0);
             try {
-              if (success) this.captureSuccess(c, shiny, orb, x, y, sid);
+              if (success) this.captureSuccess(c, shiny, orb, x, y, res);
               else this.captureFail(c, spr, orb, scale);
             } catch (err) {
               logError('capture', err, { id: c.id });
@@ -2499,12 +2542,23 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: badge, y: -2, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  captureSuccess(c, shiny, orb, x, y, sid = this.shotId) {
+  /** Registro inmediato de una captura lograda (todo lo que debe quedar guardado). */
+  recordCaptureNow(c, shiny, sid = this.shotId) {
     const res = this.save.recordCapture(c.id, shiny);
+    if (res.isNew) gameServices.submitCollection(Object.keys(this.save.data.collection).length, { recovered: this.save.recovered || this.save.readOnly });
     // Seres capturados en un mismo lanzamiento (récord para «Captura 3 seres en un lanzamiento»)
     if (this.shotCaps.id !== sid) this.shotCaps = { id: sid, n: 0 };
     this.shotCaps.n++;
     this.save.bestStat('bestShotCaptures', this.shotCaps.n);
+    this.runCaptures.push({ id: c.id, shiny });
+    this.save.bestStat('bestRunCaptures', this.runCaptures.length);
+    if (c.legendary) this.save.bestStat('bestRunGodCaptures', this.runCaptures.filter((r) => creatureById(r.id)?.legendary).length);
+    this.addScore(shiny ? 1000 : 100);
+    this.autoSave(); // la captura pudo terminar ya empezado el turno siguiente
+    return res;
+  }
+
+  captureSuccess(c, shiny, orb, x, y, res) {
     // Ya capturada: quitar la exclamación al resto de bloques de esa criatura
     for (const o of this.blocks) {
       if (o.creature?.id === c.id && o.newMark) {
@@ -2514,11 +2568,8 @@ export default class GameScene extends Phaser.Scene {
     }
     this.time.delayedCall(600, () => this.checkMissions());
     audio.play(shiny ? 'shiny' : 'capture');
-    this.runCaptures.push({ id: c.id, shiny });
-    this.save.bestStat('bestRunCaptures', this.runCaptures.length);
-    if (c.legendary) this.save.bestStat('bestRunGodCaptures', this.runCaptures.filter((r) => creatureById(r.id)?.legendary).length);
     this.addShiny(c.legendary ? SHINY_GAIN.captureGod : SHINY_GAIN.capture, x, y);
-    this.addScore(shiny ? 1000 : 100);
+    this.autoSave(); // el medidor de oro sube ahora, ya con la partida en otro turno
     floatText(this, x, y - 12, shiny ? '+1000' : '+100', COLORS.goldHex);
     for (let i = 0; i < 6; i++) {
       const s = this.add.image(x, y, 'spark').setDepth(32).setScale(2);
@@ -2528,7 +2579,6 @@ export default class GameScene extends Phaser.Scene {
     this.tweens.add({ targets: orb, y: y - 30, alpha: 0, duration: 500, delay: 150, onComplete: () => orb.destroy() });
     // Solo se muestra en grande la primera vez que se captura esa criatura
     if (res.isNew) this.queueShowcase({ c, shiny });
-    this.autoSave(); // la captura pudo terminar ya empezado el turno siguiente
   }
 
   // ---------- Escaparate de captura ----------
@@ -2768,7 +2818,9 @@ export default class GameScene extends Phaser.Scene {
       // Las bolas extra que llegan abajo se recogen solas.
       for (const p of [...this.pickups]) if (p.row >= ROWS - 1) this.takePickup(p);
       if (this.blocks.some((b) => b.row + b.h - 1 >= ROWS - 1)) {
-        this.time.delayedCall(250, () => this.gameOver());
+        this.turnSnap = null; // el turno perdido no se puede repetir
+        saveRun({ ...this.snapshot(), defeated: true }); // ya guardada como derrota; onDefeat la repite con las capturas que lleguen
+        this.time.delayedCall(250, () => this.onDefeat());
         this.refreshHud();
         return;
       }
@@ -2883,8 +2935,9 @@ export default class GameScene extends Phaser.Scene {
       this.time.paused = false;
       this.paused = false;
     }));
-    // La partida queda guardada (desde el principio del turno actual): CONTINUE en el menú
-    layer.add(makeButton(this, W / 2, 335, 180, 34, 'QUIT TO MENU', () => {
+    // La partida queda guardada (desde el principio del turno actual): CONTINUE en el menú.
+    // Solo al apuntar: a mitad de lanzamiento salir permitiría repetir el turno (capturas incluidas)
+    if (this.state === 'aim') layer.add(makeButton(this, W / 2, 335, 180, 34, 'QUIT TO MENU', () => {
       this.time.paused = false;
       this.checkMissions();
       this.scene.start('title');
@@ -2897,6 +2950,7 @@ export default class GameScene extends Phaser.Scene {
   snapshot() {
     return {
       turn: this.turn,
+      diff: this.difficulty,
       score: Math.floor(this.score),
       ballCount: this.ballCount,
       pickupCooldown: this.pickupCooldown,
@@ -2922,7 +2976,20 @@ export default class GameScene extends Phaser.Scene {
   }
 
   autoSave() {
-    if (this.state === 'aim') saveRun(this.snapshot());
+    if (this.state !== 'aim') return;
+    this.turnSnap = this.snapshot();
+    saveRun(this.turnSnap);
+  }
+
+  /** Fin de la partida (una sola vez): borra la partida guardada y anota el resultado. */
+  finishRun() {
+    if (this.gameRecorded) return;
+    this.gameRecorded = true;
+    this.turnSnap = null;
+    clearRun();
+    this.finalScore = Math.floor(this.score);
+    this.isBest = this.save.recordGame(this.finalScore, this.turn);
+    gameServices.submitGame(this.finalScore, this.turn, { recovered: this.save.recovered || this.save.readOnly });
   }
 
   /** Vuelve a montar una partida guardada (ver core/run.js). */
@@ -2963,6 +3030,19 @@ export default class GameScene extends Phaser.Scene {
     this.showToast(tr('Run resumed: turn {0}', this.turn), '#2a6aa8');
   }
 
+  /** Derrota: se guarda como derrotada (matar la app no la deshace) y va directa al fin de partida. */
+  onDefeat() {
+    if (this.state === 'over') return;
+    // Esperamos a que terminen las capturas en curso (igual que gameOver)
+    if (this.pendingCaptures > 0) {
+      this.time.delayedCall(150, () => this.onDefeat());
+      return;
+    }
+    this.turnSnap = null;
+    saveRun({ ...this.snapshot(), defeated: true }); // matar la app a partir de aquí no deshace la derrota
+    this.gameOver();
+  }
+
   gameOver() {
     if (this.state === 'over') return;
     // Esperamos a que terminen las capturas en curso para contar sus puntos.
@@ -2971,10 +3051,10 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
     this.state = 'over';
-    clearRun();
+    this.finishRun();
     this.launchTimer?.remove();
-    const score = Math.floor(this.score);
-    const isBest = this.save.recordGame(score, this.turn);
+    const score = this.finalScore;
+    const isBest = this.isBest;
     this.checkMissions(true);
     audio.play('gameover');
     this.defeatEffect();
@@ -3006,7 +3086,8 @@ export default class GameScene extends Phaser.Scene {
       this.tweens.add({
         targets: blk.cont, y: blk.cont.y + 6, duration: 90, delay, yoyo: true,
         onComplete: () => this.tweens.add({
-          targets: blk.cont, y: FULL_H + 60, angle: (Math.random() - 0.5) * 120, alpha: 0.2,
+          // Caen y se apagan sin llegar a la barra de magia y hechizos (están por debajo del tablero)
+          targets: blk.cont, y: Math.max(blk.cont.y + 10, BOARD_BOTTOM - 30), angle: (Math.random() - 0.5) * 120, alpha: 0,
           duration: 700 + Math.random() * 300, ease: 'Quad.easeIn'
         })
       });
@@ -3021,7 +3102,8 @@ export default class GameScene extends Phaser.Scene {
     const dim = fullRect(this, 0x000000, 0).setInteractive();
     layer.add(dim);
     this.tweens.add({ targets: dim, fillAlpha: 0.6, duration: 400 });
-    const px = 16, pw = W - 32, py = 70, ph = 500;
+    // Entre el HUD y la barra de magia: no tapa ninguno de los dos
+    const px = 16, pw = W - 32, py = BOARD_TOP, ph = Math.min(500, (this.barY ?? BOARD_FLOOR_Y + 10) - 4 - py);
     const card = this.add.container(0, 0);
     layer.add(card);
     const panel = this.add.graphics();
@@ -3097,19 +3179,27 @@ export default class GameScene extends Phaser.Scene {
     const unlocks = this.endUnlocks, pending = claimableMissions(this.save.data).length;
     if (!unlocks.length && !pending) return;
     const layer = this.add.container(0, 0).setDepth(70);
-    const dim = fullRect(this, 0x000000, 0.45).setInteractive();
-    const h = 92 + unlocks.length * 42 + (pending ? 30 : 0), y0 = Math.round((H - h) / 2);
+    const dim = fullRect(this, 0x000000, 0.45); // no interactivo: MENU y RETRY responden al primer toque
+    // Los títulos largos pasan a varias líneas y el cartel crece con ellos
+    const rows = unlocks.map((m) => {
+      const title = text(this, W / 2, 0, tr('Mission complete! {0}', tr(m.title)), 8, COLORS.inkHex, { wordWrap: { width: W - 88 } }).setOrigin(0.5, 0);
+      return { m, title, h: title.height + 34 };
+    });
+    const h = 92 + rows.reduce((n, r) => n + r.h, 0) + (pending ? 30 : 0), y0 = Math.round((H - h) / 2);
     const g = this.add.graphics();
     drawPanel(g, 28, y0, W - 56, h);
     const card = this.add.container(0, 0);
     card.add([g, text(this, W / 2, y0 + 22, unlocks.length ? 'NEW ORIGINS!' : 'MISSIONS', 16, '#b07800').setOrigin(0.5)]);
-    unlocks.forEach((m, i) => {
-      const y = y0 + 50 + i * 42, t = TYPES[m.reward.unlock];
-      card.add(text(this, W / 2, y, tr('Mission complete! {0}', tr(m.title)), 8, COLORS.inkHex).setOrigin(0.5));
-      const label = text(this, W / 2, y + 17, tr('Unlocked: {0}', tr(t.name)), 8, '#ffffff').setOrigin(0.5);
-      card.add([this.add.rectangle(W / 2, y + 17, label.width + 14, 14, hexToNum(t.base)), label]);
-    });
-    if (pending) card.add(text(this, W / 2, y0 + 48 + unlocks.length * 42, tr('{0} rewards to claim in MISSIONS', pending), 8, '#2a8a40', { wordWrap: { width: W - 80 } }).setOrigin(0.5));
+    let y = y0 + 46;
+    for (const { m, title, h: rh } of rows) {
+      const t = TYPES[m.reward.unlock];
+      card.add(title.setY(y));
+      const ly = y + title.height + 13;
+      const label = text(this, W / 2, ly, tr('Unlocked: {0}', tr(t.name)), 8, '#ffffff').setOrigin(0.5);
+      card.add([this.add.rectangle(W / 2, ly, label.width + 14, 14, hexToNum(t.base)), label]);
+      y += rh;
+    }
+    if (pending) card.add(text(this, W / 2, y0 + 48 + (y - y0 - 46), tr('{0} rewards to claim in MISSIONS', pending), 8, '#2a8a40', { wordWrap: { width: W - 80 } }).setOrigin(0.5));
     const ok = makeButton(this, W / 2, y0 + h - 24, 110, 30, 'OK', () => layer.destroy(), { fill: 0x8cdc7c });
     card.add(ok);
     layer.add([dim, card]);

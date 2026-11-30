@@ -47,7 +47,7 @@ export function migrate(raw) {
   let s = raw;
   let v = Number.isInteger(s.version) ? s.version : 0;
   if (v > SAVE_VERSION) {
-    throw new Error(`This save comes from a newer version (v${v})`);
+    throw Object.assign(new Error(`This save comes from a newer version (v${v})`), { newer: true });
   }
   while (v < SAVE_VERSION) {
     const step = MIGRATIONS[v];
@@ -140,6 +140,7 @@ export class SaveStore {
     this.storage = storage;
     this.validIds = validIds;
     this.recovered = false;
+    this.readOnly = false; // guardado de una versión más nueva: no se escribe nada para no pisarlo
     this.data = defaultSave();
   }
 
@@ -150,6 +151,11 @@ export class SaveStore {
       this.data = parseSave(text, this.validIds);
     } catch (err) {
       logError('save-load', err);
+      if (err.newer) {
+        this.readOnly = true;
+        this.data = defaultSave();
+        return this.data;
+      }
       // Conservamos una copia del guardado dañado para poder recuperarlo a mano.
       try {
         if (text) this.storage.setItem(`${SAVE_KEY}.corrupt`, text);
@@ -164,6 +170,7 @@ export class SaveStore {
   }
 
   write() {
+    if (this.readOnly) return false;
     try {
       this.storage.setItem(SAVE_KEY, JSON.stringify(this.data));
       return true;
@@ -248,6 +255,12 @@ export class SaveStore {
   skipTips() {
     this.data.tutorial.off = true;
     this.write();
+  }
+
+  /** Vuelve a activar todos los consejos de la partida (botón de la guía). */
+  resetTips() {
+    this.data.tutorial = { off: false, seen: [] };
+    return this.write();
   }
 
   /** Borra capturas, misiones, récord y estadísticas. Mantiene los ajustes y el tutorial visto. */

@@ -1,6 +1,6 @@
 // Componentes de interfaz retro: texto, paneles y botones.
 import { FONT, BODY_FONT, W, FULL_H, SAFE_TOP } from '../config.js';
-import { t, getLang, setLang } from '../i18n.js';
+import { t, capsText, getLang, setLang } from '../i18n.js';
 
 /**
  * Zona segura: la cámara se desplaza SAFE_TOP para que y = 0 quede bajo la hora / la muesca.
@@ -88,7 +88,7 @@ export function bodyText(scene, x, y, str, size = 8, color = '#f8f8f8', extra = 
 
 /** Texto con la fuente pixel. Los textos fijos en inglés se traducen solos (ver i18n.js). */
 export function text(scene, x, y, str, size = 8, color = '#f8f8f8', extra = {}) {
-  return scene.add.text(x, y, t(str), {
+  return scene.add.text(x, y, capsText(t(str)), {
     fontFamily: FONT,
     fontSize: `${size}px`,
     color,
@@ -113,6 +113,17 @@ export function drawPanel(g, x, y, w, h, { fill = COLORS.paper, border = COLORS.
 /** Estilo dorado de la partida: fondo oscuro, borde de oro y letras doradas (seleccionado: borde blanco). */
 export const GOLD_UI = { fill: 0x1e1838, border: 0xd8a030, textColor: '#ffe27a', selBorder: 0xffffff };
 
+/** Botones del estilo épico del menú principal: principal de oro, oscuro con borde dorado y suave. */
+export const BTN_GOLD = { fill: 0xffd84a, border: 0x6a3e0c, textColor: '#3a1c04' };
+export const BTN_DARK = { fill: 0x2a1e44, border: 0xd8a030, textColor: '#ffe27a' };
+export const BTN_SOFT = { fill: 0x161c34, border: 0x8a6a30, textColor: '#e8dcc0' };
+/** Acción destructiva (borrar progreso). */
+export const BTN_RED = { fill: 0x4a1418, border: 0xc04040, textColor: '#ffb8b0' };
+/** Panel oscuro con borde dorado (menús y avisos). */
+export const PANEL_DARK = { fill: 0x1a1430, border: 0xd8a030 };
+/** Zona táctil mínima de un botón (unidades lógicas, ≈ 44 pt en el móvil): se amplía sin cambiar el dibujo. */
+const MIN_HIT = 36;
+
 /** Panel con marco de oro, brillo arriba, fondo oscuro y remaches en las esquinas. */
 export function drawGoldPanel(g, x, y, w, h, fill = 0x1a1430) {
   g.fillStyle(0x6a3e0c);
@@ -132,7 +143,7 @@ export function makePanel(scene, x, y, w, h, opts) {
   return drawPanel(scene.add.graphics(), x, y, w, h, opts);
 }
 
-export function makeButton(scene, x, y, w, h, label, onClick, { fill = COLORS.paper, textColor = COLORS.inkHex, size = 8, border = COLORS.ink, selBorder = COLORS.gold } = {}) {
+export function makeButton(scene, x, y, w, h, label, onClick, { fill = COLORS.paper, textColor = COLORS.inkHex, size = 8, border = COLORS.ink, selBorder = COLORS.gold, hit: hitH = Math.max(h, MIN_HIT) } = {}) {
   const c = scene.add.container(x, y);
   const g = scene.add.graphics();
   const lbl = text(scene, 0, 0, label, size, textColor).setOrigin(0.5);
@@ -178,7 +189,7 @@ export function makeButton(scene, x, y, w, h, label, onClick, { fill = COLORS.pa
     if (selected && enabled && !glowTween) glowTween = scene.tweens.add({ targets: glow, alpha: { from: 1, to: 0.25 }, duration: 520, yoyo: true, repeat: -1 });
     if (!(selected && enabled) && glowTween) { glowTween.stop(); glowTween = null; glow.setAlpha(1); }
   };
-  const hit = scene.add.zone(0, 0, w, h).setInteractive({ useHandCursor: true });
+  const hit = scene.add.zone(0, 0, Math.max(w, MIN_HIT), hitH).setInteractive({ useHandCursor: true });
   hit.on('pointerdown', (_p, _x, _y, ev) => {
     ev?.stopPropagation?.();
     if (enabled) draw(true);
@@ -205,7 +216,7 @@ export function makeButton(scene, x, y, w, h, label, onClick, { fill = COLORS.pa
     return c;
   };
   c.setLabel = (s) => {
-    lbl.setText(t(s));
+    lbl.setText(capsText(t(s)));
     return c;
   };
   c.setFill = (newFill, newTextColor) => {

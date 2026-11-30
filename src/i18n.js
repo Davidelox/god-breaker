@@ -28,13 +28,25 @@ export function t(en, ...args) {
       }
     }
   }
-  // La fuente pixel no tiene vocales mayúsculas con tilde (sí Ñ, ¡ y ¿): se escriben sin tilde
-  return fill(out ?? en, args).replace(/[ÁÉÍÓÚ]/g, (c) => NO_ACCENT[c]);
+  // Press Start 2P cubre Latin-1 (Á É Í Ó Ú Ñ ¡ ¿ incluidos): las mayúsculas llevan su tilde
+  return fill(out ?? en, args);
 }
-
-const NO_ACCENT = { Á: 'A', É: 'E', Í: 'I', Ó: 'O', Ú: 'U' };
 
 /** «Dios nórdico» / «Norse god»: el dios de una mitología (origin = id de origen). */
 export function godOf(origin, pantheonName) {
   return lang === 'es' ? ES_GOD_OF[origin] ?? `Dios ${pantheonName}` : `${pantheonName} god`;
+}
+
+/**
+ * Texto todo en mayúsculas sin tildes de vocal (Ñ, ¡ y ¿ se quedan): a 8 px la fuente pixel dibuja
+ * É, Ó… casi como minúsculas («RéCORD», «COLECCIóN»). Los textos con minúsculas no se tocan.
+ */
+export function capsText(s) {
+  if (typeof s !== 'string' || s !== s.toUpperCase()) return s;
+  return s.replace(/[ÁÉÍÓÚÜ]/g, (c) => 'AEIOUU'['ÁÉÍÓÚÜ'.indexOf(c)]);
+}
+
+/** Idioma del dispositivo para una instalación nueva: español si el sistema está en español; si no, inglés. */
+export function deviceLang(nav = globalThis.navigator) {
+  return /^es([-_]|$)/i.test(nav?.language ?? '') ? 'es' : 'en';
 }

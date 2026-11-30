@@ -1,0 +1,1309 @@
+diff --git a/android/app/capacitor.build.gradle b/android/app/capacitor.build.gradle
+index 5bfcc96..11fdbe8 100644
+--- a/android/app/capacitor.build.gradle
++++ b/android/app/capacitor.build.gradle
+@@ -9,7 +9,6 @@ android {
+ 
+ apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
+ dependencies {
+-    implementation project(':capacitor-community-admob')
+     implementation project(':capacitor-haptics')
+     implementation project(':capacitor-preferences')
+ 
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 7482e26..85ded3a 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -25,11 +25,6 @@
+ 
+         </activity>
+ 
+-        <!-- ID de app de PRUEBA de Google (ver README: anuncios) -->
+-        <meta-data
+-            android:name="com.google.android.gms.ads.APPLICATION_ID"
+-            android:value="@string/admob_app_id" />
+-
+         <provider
+             android:name="androidx.core.content.FileProvider"
+             android:authorities="${applicationId}.fileprovider"
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+index 5089d6a..9fa1ac9 100644
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -4,5 +4,4 @@
+     <string name="title_activity_main">God Breaker</string>
+     <string name="package_name">com.davidelox.godbreaker</string>
+     <string name="custom_url_scheme">com.davidelox.godbreaker</string>
+-    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+ </resources>
+diff --git a/android/capacitor.settings.gradle b/android/capacitor.settings.gradle
+index 1940214..54e4c13 100644
+--- a/android/capacitor.settings.gradle
++++ b/android/capacitor.settings.gradle
+@@ -2,9 +2,6 @@
+ include ':capacitor-android'
+ project(':capacitor-android').projectDir = new File('../node_modules/@capacitor/android/capacitor')
+ 
+-include ':capacitor-community-admob'
+-project(':capacitor-community-admob').projectDir = new File('../node_modules/@capacitor-community/admob/android')
+-
+ include ':capacitor-haptics'
+ project(':capacitor-haptics').projectDir = new File('../node_modules/@capacitor/haptics/android')
+ 
+diff --git a/ios/App/App/Info.plist b/ios/App/App/Info.plist
+index 9541f08..8b62f04 100644
+--- a/ios/App/App/Info.plist
++++ b/ios/App/App/Info.plist
+@@ -22,15 +22,8 @@
+ 	<string>$(MARKETING_VERSION)</string>
+ 	<key>CFBundleVersion</key>
+ 	<string>$(CURRENT_PROJECT_VERSION)</string>
+-	<key>GADApplicationIdentifier</key>
+-	<string>ca-app-pub-3940256099942544~1458002511</string>
+-	<key>SKAdNetworkItems</key>
+-	<array>
+-		<dict>
+-			<key>SKAdNetworkIdentifier</key>
+-			<string>cstr6suwn9.skadnetwork</string>
+-		</dict>
+-	</array>
++	<key>ITSAppUsesNonExemptEncryption</key>
++	<false/>
+ 	<key>LSRequiresIPhoneOS</key>
+ 	<true/>
+ 	<key>UIApplicationSceneManifest</key>
+@@ -64,10 +57,8 @@
+ 	<array>
+ 		<string>UIInterfaceOrientationPortrait</string>
+ 	</array>
+-	<key>UISupportedInterfaceOrientations~ipad</key>
+-	<array>
+-		<string>UIInterfaceOrientationPortrait</string>
+-	</array>
++	<key>UIStatusBarStyle</key>
++	<string>UIStatusBarStyleLightContent</string>
+ 	<key>UIViewControllerBasedStatusBarAppearance</key>
+ 	<true/>
+ </dict>
+diff --git a/ios/App/App/capacitor.config.json b/ios/App/App/capacitor.config.json
+index 46a2ede..0e76f9c 100644
+--- a/ios/App/App/capacitor.config.json
++++ b/ios/App/App/capacitor.config.json
+@@ -11,7 +11,6 @@
+ 		"backgroundColor": "#0c1020"
+ 	},
+ 	"packageClassList": [
+-		"AdMobPlugin",
+ 		"HapticsPlugin",
+ 		"PreferencesPlugin"
+ 	]
+diff --git a/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved b/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+index f5dceef..c4f6359 100644
+--- a/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
++++ b/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+@@ -9,33 +9,6 @@
+         "revision" : "b945758eaf3f034cea377e3138a60611cb40a88b",
+         "version" : "8.6.2"
+       }
+-    },
+-    {
+-      "identity" : "engine",
+-      "kind" : "remoteSourceControl",
+-      "location" : "https://github.com/webview-native-ui/engine.git",
+-      "state" : {
+-        "revision" : "9817d1ef0302b5a09a4aff5b6e67352293176a0f",
+-        "version" : "1.0.11"
+-      }
+-    },
+-    {
+-      "identity" : "swift-package-manager-google-mobile-ads",
+-      "kind" : "remoteSourceControl",
+-      "location" : "https://github.com/googleads/swift-package-manager-google-mobile-ads.git",
+-      "state" : {
+-        "revision" : "d1fa1f5c1dfe3b43d56c73f4de388ad3316618bc",
+-        "version" : "13.11.0"
+-      }
+-    },
+-    {
+-      "identity" : "swift-package-manager-google-user-messaging-platform",
+-      "kind" : "remoteSourceControl",
+-      "location" : "https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git",
+-      "state" : {
+-        "revision" : "13b248eaa73b7826f0efb1bcf455e251d65ecb1b",
+-        "version" : "3.1.0"
+-      }
+     }
+   ],
+   "version" : 3
+diff --git a/ios/App/CapApp-SPM/Package.swift b/ios/App/CapApp-SPM/Package.swift
+index f04278f..e3ebfbf 100644
+--- a/ios/App/CapApp-SPM/Package.swift
++++ b/ios/App/CapApp-SPM/Package.swift
+@@ -12,7 +12,6 @@ let package = Package(
+     ],
+     dependencies: [
+         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.6.2"),
+-        .package(name: "CapacitorCommunityAdmob", path: "../../../node_modules/@capacitor-community/admob"),
+         .package(name: "CapacitorHaptics", path: "../../../node_modules/@capacitor/haptics"),
+         .package(name: "CapacitorPreferences", path: "../../../node_modules/@capacitor/preferences")
+     ],
+@@ -22,7 +21,6 @@ let package = Package(
+             dependencies: [
+                 .product(name: "Capacitor", package: "capacitor-swift-pm"),
+                 .product(name: "Cordova", package: "capacitor-swift-pm"),
+-                .product(name: "CapacitorCommunityAdmob", package: "CapacitorCommunityAdmob"),
+                 .product(name: "CapacitorHaptics", package: "CapacitorHaptics"),
+                 .product(name: "CapacitorPreferences", package: "CapacitorPreferences")
+             ]
+diff --git a/package-lock.json b/package-lock.json
+index 15beace..0b59842 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -8,7 +8,6 @@
+       "name": "god-breaker",
+       "version": "0.19.0",
+       "dependencies": {
+-        "@capacitor-community/admob": "8.4.2",
+         "@capacitor/android": "^8.6.2",
+         "@capacitor/core": "^8.6.2",
+         "@capacitor/haptics": "^8.0.2",
+@@ -24,20 +23,6 @@
+         "vitest": "^5.1.0"
+       }
+     },
+-    "node_modules/@capacitor-community/admob": {
+-      "version": "8.4.2",
+-      "resolved": "https://registry.npmjs.org/@capacitor-community/admob/-/admob-8.4.2.tgz",
+-      "integrity": "sha512-YDCGVyWyiD6iu44uigv6fgngTGLNeguRqJlkxws7pfNzsbnRooDrS60I1IOlmBZQQDpvx/5w49D6+RWWxfPl5Q==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@capacitor/core": "^8.0.0",
+-        "@rdlabo/capacitor-docgen": "^0.4.1",
+-        "@webview-native-ui/engine": "^1.0.10"
+-      },
+-      "engines": {
+-        "node": ">=22.0.0"
+-      }
+-    },
+     "node_modules/@capacitor/android": {
+       "version": "8.6.2",
+       "resolved": "https://registry.npmjs.org/@capacitor/android/-/android-8.6.2.tgz",
+@@ -341,43 +326,6 @@
+         "url": "https://github.com/sponsors/oxc-project"
+       }
+     },
+-    "node_modules/@rdlabo/capacitor-docgen": {
+-      "version": "0.4.1",
+-      "resolved": "https://registry.npmjs.org/@rdlabo/capacitor-docgen/-/capacitor-docgen-0.4.1.tgz",
+-      "integrity": "sha512-zUB0lwha4Omqyr5URy/QaFjP6Gh2xxTKAFI0MClqrmUxQwmV8c84+wGvqAoWPCzg4jk1MsU6oiRVuTkUV7xseA==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "colorette": "^2.0.20",
+-        "github-slugger": "^1.5.0",
+-        "minimist": "^1.2.8",
+-        "typescript": "~4.2.4"
+-      },
+-      "bin": {
+-        "docgen": "bin/docgen"
+-      },
+-      "engines": {
+-        "node": ">=18.0.0"
+-      }
+-    },
+-    "node_modules/@rdlabo/ionic-theme-utils": {
+-      "version": "0.1.5",
+-      "resolved": "https://registry.npmjs.org/@rdlabo/ionic-theme-utils/-/ionic-theme-utils-0.1.5.tgz",
+-      "integrity": "sha512-LTf+GQ3S786xF1R6ITs9PtfDfSZxPcWJqzIzk046X9dvwgS+9+cCmdA5ENXYbo2Xbdv4KnxS/LKvm4fPL9THGQ==",
+-      "license": "MIT",
+-      "bin": {
+-        "rdlabo-build-theme": "scripts/build-theme.mjs",
+-        "rdlabo-check-esm": "scripts/check-esm.mjs",
+-        "rdlabo-copy-structured-list": "scripts/copy-structured-list.mjs"
+-      },
+-      "peerDependencies": {
+-        "@ionic/core": ">=8.8.1 <10"
+-      },
+-      "peerDependenciesMeta": {
+-        "@ionic/core": {
+-          "optional": true
+-        }
+-      }
+-    },
+     "node_modules/@rolldown/binding-android-arm-eabi": {
+       "version": "1.2.16",
+       "resolved": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.2.16.tgz",
+@@ -748,27 +696,6 @@
+         "url": "https://opencollective.com/vitest"
+       }
+     },
+-    "node_modules/@webview-native-ui/engine": {
+-      "version": "1.0.11",
+-      "resolved": "https://registry.npmjs.org/@webview-native-ui/engine/-/engine-1.0.11.tgz",
+-      "integrity": "sha512-+gSA43PpzOflopNNpR0jyDYvnw39eMcy77vhziWOug6nLpEwj14WZschM8c6k4OUNT9iJpUxRpDsrYBV6HMQJg==",
+-      "license": "MIT",
+-      "dependencies": {
+-        "@rdlabo/ionic-theme-utils": "0.1.5"
+-      },
+-      "peerDependencies": {
+-        "@capacitor/core": ">=8.0.0 <9",
+-        "@ionic/core": ">=8.8.1 <10"
+-      },
+-      "peerDependenciesMeta": {
+-        "@capacitor/core": {
+-          "optional": true
+-        },
+-        "@ionic/core": {
+-          "optional": true
+-        }
+-      }
+-    },
+     "node_modules/@xmldom/xmldom": {
+       "version": "0.9.12",
+       "resolved": "https://registry.npmjs.org/@xmldom/xmldom/-/xmldom-0.9.12.tgz",
+@@ -962,12 +889,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/colorette": {
+-      "version": "2.0.20",
+-      "resolved": "https://registry.npmjs.org/colorette/-/colorette-2.0.20.tgz",
+-      "integrity": "sha512-IfEDxwoWIjkeXL1eXcDiow4UbKjhLdq6/EuSVR9GMN7KVH3r9gQ83e73hsz1Nd1T3ijd5xv1wcWRYO+D6kCI2w==",
+-      "license": "MIT"
+-    },
+     "node_modules/commander": {
+       "version": "12.1.0",
+       "resolved": "https://registry.npmjs.org/commander/-/commander-12.1.0.tgz",
+@@ -1152,12 +1073,6 @@
+         "node": "^8.16.0 || ^10.6.0 || >=11.0.0"
+       }
+     },
+-    "node_modules/github-slugger": {
+-      "version": "1.5.0",
+-      "resolved": "https://registry.npmjs.org/github-slugger/-/github-slugger-1.5.0.tgz",
+-      "integrity": "sha512-wIh+gKBI9Nshz2o46B0B3f5k/W+WI9ZAv6y5Dn5WJ5SK1t0TnDimB4WE5rmTD05ZAIn8HALCZVmCsvj0w0v0lw==",
+-      "license": "ISC"
+-    },
+     "node_modules/glob": {
+       "version": "14.0.6",
+       "resolved": "https://registry.npmjs.org/glob/-/glob-14.0.6.tgz",
+@@ -1579,15 +1494,6 @@
+         "url": "https://github.com/sponsors/isaacs"
+       }
+     },
+-    "node_modules/minimist": {
+-      "version": "1.2.8",
+-      "resolved": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz",
+-      "integrity": "sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==",
+-      "license": "MIT",
+-      "funding": {
+-        "url": "https://github.com/sponsors/ljharb"
+-      }
+-    },
+     "node_modules/minipass": {
+       "version": "7.1.3",
+       "resolved": "https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz",
+@@ -2178,19 +2084,6 @@
+       "integrity": "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==",
+       "license": "0BSD"
+     },
+-    "node_modules/typescript": {
+-      "version": "4.2.4",
+-      "resolved": "https://registry.npmjs.org/typescript/-/typescript-4.2.4.tgz",
+-      "integrity": "sha512-V+evlYHZnQkaz8TRBuxTA92yZBPotr5H+WhQ7bD3hZUndx5tGOa1fuCgeSjxAzM1RiN5IzvadIXTVefuuwZCRg==",
+-      "license": "Apache-2.0",
+-      "bin": {
+-        "tsc": "bin/tsc",
+-        "tsserver": "bin/tsserver"
+-      },
+-      "engines": {
+-        "node": ">=4.2.0"
+-      }
+-    },
+     "node_modules/undici-types": {
+       "version": "8.9.0",
+       "resolved": "https://registry.npmjs.org/undici-types/-/undici-types-8.9.0.tgz",
+diff --git a/package.json b/package.json
+index 32ffd0f..eb31a1f 100644
+--- a/package.json
++++ b/package.json
+@@ -14,7 +14,6 @@
+     "android": "vite build && cap sync android && cap open android"
+   },
+   "dependencies": {
+-    "@capacitor-community/admob": "8.4.2",
+     "@capacitor/android": "^8.6.2",
+     "@capacitor/core": "^8.6.2",
+     "@capacitor/haptics": "^8.0.2",
+diff --git a/src/config.js b/src/config.js
+index e583b5d..8cc6fd1 100644
+--- a/src/config.js
++++ b/src/config.js
+@@ -163,17 +163,9 @@ export const RARITY_NAMES = { 1: 'Common', 2: 'Uncommon', 3: 'Rare', 4: 'Legenda
+ 
+ export const DEBUG = params.has('debug');
+ 
+-// Anuncios voluntarios con recompensa (solo en la app; ver docs/anuncios.md y README).
+-// UN SOLO SITIO para los ids: ahora solo los ids de PRUEBA de Google. El id de la APP va aparte, en
+-// ios/App/App/Info.plist (GADApplicationIdentifier) y android/app/src/main/res/values/strings.xml (admob_app_id).
+-// ADS_ENABLED = false apaga todo (los botones no se muestran). Al pasar a ids reales, poner testing: false.
+-export const ADS_ENABLED = true;
+-export const ADS_CONFIG = {
+-  testing: true,
+-  ios: { max: 'ca-app-pub-3940256099942544/1712485313', continue: 'ca-app-pub-3940256099942544/1712485313' },
+-  android: { max: 'ca-app-pub-3940256099942544/5224354917', continue: 'ca-app-pub-3940256099942544/5224354917' }
+-};
++// Páginas públicas (política de privacidad y soporte). David las rellena al publicarlas; vacías = el botón de Ajustes no aparece.
++export const PRIVACY_URL = '';
++export const SUPPORT_URL = '';
++
++// Anuncios aparcados (no están en el build de 1.0; código en archive/anuncios/). Run.js aún sanea este tope.
+ export const MAX_AD_USES = 3; // hechizos MAX por anuncio en cada partida
+-export const CONTINUE_CHANCE = 0.5; // probabilidad de continuar tras ver el anuncio
+-// Solo en desarrollo (npm run dev) con ?debug&fakeads en el navegador: simula los anuncios (ver core/ads.js). En la app no se activa nunca.
+-export const FAKE_ADS = import.meta.env.DEV && DEBUG && params.has('fakeads');
+diff --git a/src/core/ads.js b/src/core/ads.js
+deleted file mode 100644
+index 111b806..0000000
+--- a/src/core/ads.js
++++ /dev/null
+@@ -1,248 +0,0 @@
+-// Anuncios voluntarios con recompensa (AdMob, plugin @capacitor-community/admob). Ver docs/anuncios.md.
+-//
+-// Misma interfaz en cualquier plataforma. En el navegador no hace nada (sin errores); solo en la app
+-// nativa hay anuncios. Nunca lanza excepciones ni bloquea el juego: los fallos van a logError.
+-// Los ids están en ADS_CONFIG (config.js): ahora solo ids de prueba de Google.
+-// Consentimiento UMP: se pide la primera vez que el jugador pulsa un botón de anuncio (ensureConsent).
+-// Sin ATT en iOS. Mientras se ve el anuncio se silencia el audio del juego.
+-import { Capacitor } from '@capacitor/core';
+-import { AdMob, RewardAdPluginEvents } from '@capacitor-community/admob';
+-import { ADS_ENABLED, ADS_CONFIG, FAKE_ADS, CONTINUE_CHANCE } from '../config.js';
+-import { logError } from './errors.js';
+-import { audio } from '../audio/audio.js';
+-import { AD_MAX_SPELLS } from '../data/specials.js';
+-
+-export const KINDS = ['max', 'continue'];
+-
+-/** Tirada de continuar (se hace tras ver el anuncio). `rng` inyectable para probarla. */
+-export const rollContinue = (rng = Math.random, chance = CONTINUE_CHANCE) => rng() < chance;
+-
+-/** Sorteo del hechizo MAX de un anuncio (6 de 7, sin Shadow Bounce). `rng` inyectable para probarlo. */
+-export const rollMaxSpell = (rng = Math.random) => AD_MAX_SPELLS[Math.min(AD_MAX_SPELLS.length - 1, Math.floor(rng() * AD_MAX_SPELLS.length))];
+-
+-const FAKE_DELAY = 400;
+-const DISMISS_TIMEOUT = 120000; // si el evento de cierre no llega, no se espera para siempre
+-
+-class Ads {
+-  /**
+-   * @param {object} [o]
+-   * @param {object} [o.plugin] AdMob (por defecto el del plugin)
+-   * @param {boolean} [o.enabled] hay anuncios en esta plataforma
+-   * @param {string} [o.platform] 'ios' | 'android'
+-   * @param {object} [o.config] ids de anuncio por plataforma
+-   * @param {boolean} [o.fake] modo simulado (solo ?debug&fakeads en el navegador)
+-   * @param {object} [o.audio] silenciador del audio
+-   */
+-  constructor({
+-    plugin = null,
+-    enabled = ADS_ENABLED && Capacitor.isNativePlatform(),
+-    platform = Capacitor.getPlatform(),
+-    config = ADS_CONFIG,
+-    fake = FAKE_ADS && !Capacitor.isNativePlatform(),
+-    audio: sound = audio
+-  } = {}) {
+-    this.plugin = plugin;
+-    this.fake = fake ? 'watch' : null; // en modo simulado: 'watch' (se ve), 'closed' (se cierra antes), 'offline' (sin anuncio)
+-    this.enabled = (enabled && !!config) || !!fake;
+-    this.platform = platform;
+-    this.config = config;
+-    this.sound = sound;
+-    this.consentOk = false;
+-    this.privacyRequired = false;
+-    this.loaded = { max: false, continue: false };
+-    this.busy = false;
+-    this.onChange = null; // la escena lo usa para repintar los botones
+-  }
+-
+-  /** ¿Hay anuncios en esta plataforma? (los botones solo se muestran si sí) */
+-  get available() {
+-    return this.enabled;
+-  }
+-
+-  get native() {
+-    return this.plugin ?? AdMob;
+-  }
+-
+-  /**
+-   * ¿Se puede ver un anuncio ahora? Antes de pedir el consentimiento no hay nada cargado y se
+-   * da por bueno (la primera pulsación lo pide); después, solo si hay un anuncio cargado.
+-   */
+-  ready(kind) {
+-    if (!this.enabled) return false;
+-    if (this.fake) return this.fake !== 'offline';
+-    return this.loaded[kind] || !this.consentOk;
+-  }
+-
+-  #changed() {
+-    try {
+-      this.onChange?.();
+-    } catch (err) {
+-      logError('ads', err);
+-    }
+-  }
+-
+-  #id(kind) {
+-    return this.config?.[this.platform]?.[kind];
+-  }
+-
+-  /** Consulta el estado del consentimiento sin mostrar nada; si ya se puede pedir anuncios, los inicializa. */
+-  async #info() {
+-    const info = await this.native.requestConsentInfo();
+-    this.privacyRequired = info?.privacyOptionsRequirementStatus === 'REQUIRED';
+-    return info;
+-  }
+-
+-  async #init() {
+-    if (this.consentOk) return;
+-    await this.native.initialize({ maxAdContentRating: 'ParentalGuidance' });
+-    this.consentOk = true;
+-  }
+-
+-  /** Al empezar la partida: si el jugador ya dio el consentimiento, deja los anuncios cargados (sin formularios). */
+-  async warmUp() {
+-    if (!this.enabled || this.fake) return;
+-    try {
+-      const info = await this.#info();
+-      if (!info?.canRequestAds) return;
+-      await this.#init();
+-      await Promise.all(KINDS.map((k) => this.preload(k)));
+-    } catch (err) {
+-      logError('ads', err);
+-    }
+-  }
+-
+-  /** Pide el consentimiento (UMP) si hace falta. Devuelve true si ya se pueden pedir anuncios. */
+-  async ensureConsent() {
+-    if (!this.enabled) return false;
+-    if (this.fake) return true;
+-    if (this.consentOk) return true;
+-    try {
+-      let info = await this.#info();
+-      if (info?.isConsentFormAvailable && info.status === 'REQUIRED') {
+-        info = await this.native.showConsentForm();
+-        this.privacyRequired = info?.privacyOptionsRequirementStatus === 'REQUIRED' || this.privacyRequired;
+-      }
+-      if (!info?.canRequestAds) return false;
+-      await this.#init();
+-      return true;
+-    } catch (err) {
+-      logError('ads', err);
+-      return false;
+-    }
+-  }
+-
+-  /** Carga un anuncio (si no hay ya uno). Devuelve true si queda cargado. */
+-  async preload(kind) {
+-    if (!this.enabled || this.fake) return false;
+-    if (this.loaded[kind]) return true;
+-    const adId = this.#id(kind);
+-    if (!this.consentOk || !adId) return false;
+-    try {
+-      await this.native.prepareRewardVideoAd({ adId, isTesting: !!this.config.testing });
+-      this.loaded[kind] = true;
+-    } catch (err) {
+-      logError('ads', err);
+-      this.loaded[kind] = false;
+-    }
+-    this.#changed();
+-    return this.loaded[kind];
+-  }
+-
+-  /**
+-   * Enseña el anuncio de ese tipo. Resuelve siempre, sin lanzar: { rewarded, reason }.
+-   * rewarded = true solo si se vio entero; si no, reason es 'closed' (cerrado antes de tiempo),
+-   * 'noad' (sin anuncio o sin conexión), 'consent' (sin permiso para pedir anuncios) o 'failed'.
+-   */
+-  async show(kind) {
+-    if (!this.enabled) return { rewarded: false, reason: 'noad' };
+-    if (this.busy) return { rewarded: false, reason: 'failed' };
+-    this.busy = true;
+-    try {
+-      if (this.fake) return await this.#showFake();
+-      if (!(await this.ensureConsent())) return { rewarded: false, reason: 'consent' };
+-      if (!(await this.preload(kind))) return { rewarded: false, reason: 'noad' };
+-      this.sound.hold();
+-      let rewarded = false;
+-      let reason = 'failed';
+-      let handle = null;
+-      let timer = null;
+-      try {
+-        // El plugin termina al ganar el premio, con el anuncio aún en pantalla: se espera a que se cierre
+-        let closed = Promise.resolve();
+-        try {
+-          if (this.native.addListener) {
+-            let done;
+-            closed = new Promise((resolve) => (done = resolve));
+-            handle = await this.native.addListener(RewardAdPluginEvents.Dismissed, () => done());
+-          }
+-        } catch (err) {
+-          logError('ads', err);
+-          closed = Promise.resolve();
+-        }
+-        await this.native.showRewardVideoAd({ adId: this.#id(kind) });
+-        rewarded = true;
+-        reason = null;
+-        await Promise.race([closed, new Promise((resolve) => (timer = setTimeout(resolve, DISMISS_TIMEOUT)))]);
+-      } catch (err) {
+-        if (err?.code === 'REWARDED_AD_CANCELLED') reason = 'closed';
+-        else logError('ads', err);
+-      } finally {
+-        clearTimeout(timer);
+-        try {
+-          handle?.remove();
+-        } catch (err) {
+-          logError('ads', err);
+-        }
+-        this.sound.release();
+-        this.loaded[kind] = false; // un anuncio se muestra una sola vez
+-      }
+-      this.preload(kind); // deja el siguiente cargado (no se espera)
+-      this.#changed();
+-      return { rewarded, reason };
+-    } catch (err) {
+-      logError('ads', err);
+-      return { rewarded: false, reason: 'failed' };
+-    } finally {
+-      this.busy = false;
+-    }
+-  }
+-
+-  async #showFake() {
+-    if (this.fake === 'offline') return { rewarded: false, reason: 'noad' };
+-    this.sound.hold();
+-    await new Promise((r) => setTimeout(r, FAKE_DELAY));
+-    this.sound.release();
+-    return this.fake === 'closed' ? { rewarded: false, reason: 'closed' } : { rewarded: true, reason: null };
+-  }
+-
+-  /** Ajustes: ¿hay que ofrecer el botón de privacidad de anuncios? (consulta el estado, sin formularios) */
+-  async refreshPrivacy() {
+-    if (!this.enabled || this.fake) return this.privacyRequired;
+-    try {
+-      await this.#info();
+-    } catch (err) {
+-      logError('ads', err);
+-    }
+-    return this.privacyRequired;
+-  }
+-
+-  /** Abre el formulario de privacidad de anuncios (retirar o cambiar el consentimiento). */
+-  async showPrivacyOptions() {
+-    if (!this.enabled || this.fake) return false;
+-    try {
+-      await this.native.showPrivacyOptionsForm();
+-      return true;
+-    } catch (err) {
+-      logError('ads', err);
+-      return false;
+-    }
+-  }
+-}
+-
+-export { Ads };
+-export const ads = new Ads();
+-// Solo con ?debug&fakeads: permite cambiar el modo simulado desde la consola (__ads.fake = 'closed' | 'offline' | 'watch')
+-if (ads.fake) globalThis.__ads = ads;
+-
+-/** Espera a `promise` como mucho `ms` milisegundos (nunca rechaza). */
+-export const withTimeout = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+diff --git a/src/data/es.js b/src/data/es.js
+index 3c58fb5..472669d 100644
+--- a/src/data/es.js
++++ b/src/data/es.js
+@@ -20,6 +20,11 @@ export const ES = {
+   MISSIONS: 'MISIONES',
+   GUIDE: 'GUÍA',
+   TUTORIAL: 'TUTORIAL',
++  PRIVACY: 'PRIVACIDAD',
++  SUPPORT: 'SOPORTE',
++  CREDITS: 'CRÉDITOS',
++  'GOD BREAKER\nVersion {0}': 'GOD BREAKER\nVersión {0}',
++  'Made with Phaser 4 (MIT).\nFonts: Press Start 2P and VT323, by their Project Authors, from Fontsource. SIL Open Font License 1.1.\nAll art and sound are generated by code.': 'Hecho con Phaser 4 (MIT).\nFuentes: Press Start 2P y VT323, de sus autores del proyecto, vía Fontsource. Licencia SIL Open Font 1.1.\nTodo el arte y el sonido se generan por código.',
+   'RESET PROGRESS': 'BORRAR PROGRESO',
+   'RESET PROGRESS?': '¿BORRAR PROGRESO?',
+   CANCEL: 'CANCELAR',
+@@ -84,28 +89,6 @@ export const ES = {
+   RESUME: 'SEGUIR',
+   'QUIT TO MENU': 'SALIR AL MENÚ',
+   'Run resumed: turn {0}': 'Partida recuperada: turno {0}',
+-  // --- Anuncios voluntarios (solo en la app)
+-  'RANDOM MAX {0}/{1}': 'MAX AL AZAR {0}/{1}',
+-  'In the app, an optional ad gives a MAX: up to 3 per run.': 'En la app, un anuncio opcional da un MAX: hasta 3 por partida.',
+-  'MAX READY': 'MAX LISTO',
+-  'AD MAX SPELL': 'MAX CON ANUNCIO',
+-  'Watch a short ad to get a RANDOM MAX spell on your next launch.': 'Mira un anuncio corto para conseguir un hechizo MAX ALEATORIO en tu próximo lanzamiento.',
+-  'YOU GOT': '¡TE HA TOCADO!',
+-  '{0} MAX': '{0} MAX',
+-  '{0} MAX goes out with your next launch': '{0} MAX sale en tu próximo lanzamiento',
+-  'WATCH AD': 'VER ANUNCIO',
+-  'No ads right now, try later': 'Ahora no hay anuncios, prueba más tarde',
+-  'Ad closed early: no reward': 'Anuncio cerrado antes de tiempo: sin premio',
+-  'THE GODS WAIT': 'LOS DIOSES ESPERAN',
+-  'Watch an ad and the gods roll the dice: {0}% chance to keep playing.': 'Mira un anuncio y los dioses tiran los dados: {0} % de posibilidades de seguir jugando.',
+-  'WATCH AD\n{0}% CHANCE': 'VER ANUNCIO\n{0} % DE POSIBILIDADES',
+-  'GIVE UP': 'RENDIRSE',
+-  'THE GODS SMILE!': '¡LOS DIOSES SONRÍEN!',
+-  'The bottom rows vanish. Keep going!': 'Las filas de abajo desaparecen. ¡Sigue!',
+-  'IT DID NOT WORK': 'NO HA FUNCIONADO',
+-  'The gods stay silent. Your run ends.': 'Los dioses callan. Tu partida termina.',
+-  'The gods give you another chance!': '¡Los dioses te dan otra oportunidad!',
+-  'AD PRIVACY': 'PRIVACIDAD DE ANUNCIOS',
+   'GAME\nOVER': 'FIN DE LA\nPARTIDA',
+   'GAME OVER': 'FIN DE PARTIDA',
+   SCORE: 'PUNTUACIÓN',
+diff --git a/src/data/guide.js b/src/data/guide.js
+index 7c77df8..0663cfa 100644
+--- a/src/data/guide.js
++++ b/src/data/guide.js
+@@ -55,8 +55,7 @@ export const GUIDE_PAGES = [
+     lines: [
+       L('Breaking blocks fills the MAGIC bar. Beasts and gods fill it more.', 'cyan'),
+       L('Full bar = a random spell. You can hold 2.'),
+-      L('Tap a spell to see what it does.', 'soft'),
+-      L('In the app, an optional ad gives a MAX: up to 3 per run.', 'soft')
++      L('Tap a spell to see what it does.', 'soft')
+     ]
+   },
+   {
+diff --git a/src/scenes/GameScene.js b/src/scenes/GameScene.js
+index 4f4faf8..9bec909 100644
+--- a/src/scenes/GameScene.js
++++ b/src/scenes/GameScene.js
+@@ -3,7 +3,7 @@ import {
+   W, H, FULL_H, SAFE_TOP, COLS, ROWS, CELL, BOARD_X, BOARD_TOP, BOARD_BOTTOM, BOARD_RIGHT, WALL_L, WALL_R, LAUNCH_Y, BOARD_FLOOR_Y, HUD_EXTRA, BOTTOM_EXTRA,
+   BALL_R, BALL_SPEED, ORB_TREMOR, START_BALLS, LAUNCH_DELAY, CREATURE_CHANCE, CREATURE_FROM_TURN, CAUGHT_WEIGHT, BOSS_EVERY, GOD_W, GOD_H, SHINY_RATE,
+   BALL_TEXTURE_R, VERTICAL_LOCK_CHANCE, SPEEDS, SPEED_UNLOCKS, BIG_VOLLEY, BIG_VOLLEY_SPACING, HP_RAMP_FROM_TURN, HP_RAMP, WATER_BALL_R, SPAWN_ROW, BOUNCE_SLOW, BOUNCE_RECOVER, CORNER_JITTER,
+-  SHINY_BOOST_RATE, SHINY_BOOST_TURNS, SHINY_METER_MAX, SHINY_GAIN, MAX_POWERS, MAX_AD_USES, CONTINUE_CHANCE,
++  SHINY_BOOST_RATE, SHINY_BOOST_TURNS, SHINY_METER_MAX, SHINY_GAIN, MAX_POWERS,
+   HP_PER_TURN, CREATURE_HP_BONUS, CREATURE_HP_PER_RARITY, BALLS_PER_TURN, PICKUP_CHANCE, PICKUP_COOLDOWN, rowBlocksFor, MAGIC_GAIN, RARITY_WEIGHTS, SHINY_MAGIC_FACTOR, BOSS_HP
+ } from '../config.js';
+ import { NORMAL_CREATURES, LEGENDARIES, creatureById } from '../data/creatures.js';
+@@ -12,7 +12,7 @@ import { SPECIAL_COST, specialById, ELEMENTS } from '../data/specials.js';
+ import { BALL_TYPES, BALL_ORDER, captureChance, rollRewardBall, rollPower } from '../data/balls.js';
+ import { checkTips } from './tutorial.js';
+ import { t as tr } from '../i18n.js';
+-import { loadRun, saveRun, clearRun, settleTurnSnap, defaultAds, reviveRun } from '../core/run.js';
++import { loadRun, saveRun, clearRun, settleTurnSnap } from '../core/run.js';
+ import { creatureKey, addCreatureImage, texScale, blockBgKey, blockBgOrigin, HP_FONT, setCommonOrb, godFrameKeys, creatureBlinkKey } from '../gfx/sprites.js';
+ import { GOD_FRAME_MS } from '../gfx/gods.js';
+ import { stageTextures, STAGE_FOR_ORIGIN } from '../gfx/stage.js';
+@@ -25,7 +25,6 @@ import { Weather } from '../gfx/weather.js';
+ import { audio } from '../audio/audio.js';
+ import { haptics } from '../core/haptics.js';
+ import { gameServices } from '../core/gameServices.js';
+-import { ads, rollContinue, rollMaxSpell, withTimeout } from '../core/ads.js';
+ import { newlyCompleted, unlockedOrigins, claimMissions, claimableMissions, isOriginMission } from '../data/missions.js';
+ 
+ const PLAIN_COLORS = [0x5ab0e8, 0x58c878, 0xe8c040, 0xe88a40, 0xe05858, 0xb860d8, 0x8860e8];
+@@ -107,7 +106,7 @@ export default class GameScene extends Phaser.Scene {
+     this.shotBall = 'normal';
+     this.shotKills = 0;
+     // Estadísticas de la partida (para el cartel de fin de partida)
+-    this.runStats = { blocks: 0, beasts: 0, gods: 0, spells: 0, adSpells: 0, bestShot: 0, clears: 0, combos: [] };
++    this.runStats = { blocks: 0, beasts: 0, gods: 0, spells: 0, bestShot: 0, clears: 0, combos: [] };
+     this.shotId = 0; // número del lanzamiento (para contar capturas del mismo tiro)
+     this.shotCaps = { id: -1, n: 0 };
+     this.turbo = false;
+@@ -133,8 +132,6 @@ export default class GameScene extends Phaser.Scene {
+     this.bossNow = false; // en el turno actual baja un dios
+     this.bossPending = false; // dios pospuesto porque su llegada te haría perder
+     this.extraLife = false; // Shadow Bounce MAX: salva una vez de perder (ver useExtraLife)
+-    this.adState = defaultAds(); // anuncios de la partida: MAX usados, MAX pagado sin lanzar, continuar usado
+-    this.shotAd = false; // el lanzamiento en curso es un MAX de anuncio
+     this.hudDirty = false;
+     this.state = 'aim'; // aim | shooting | resolving | over
+     this.launchX = W / 2;
+@@ -185,11 +182,6 @@ export default class GameScene extends Phaser.Scene {
+     this.launchText = text(this, this.launchX, LAUNCH_Y - 14, '', 8).setOrigin(0.5).setDepth(6).setStroke('#101828', 3);
+     this.createHud();
+     this.createSpecialBar();
+-    // Los anuncios cargan en segundo plano: al terminar se repintan los botones
+-    const adsChanged = () => this.sys.isActive() && this.refreshSpecials();
+-    ads.onChange = adsChanged;
+-    this.events.once('shutdown', () => { if (ads.onChange === adsChanged) ads.onChange = null; });
+-    const warm = ads.warmUp(); // una sola carga: la derrota guardada espera a esta misma
+ 
+     // Partida nueva: si la anterior se abandonó sin perder, sus misiones de orígenes cuentan ahora
+     const opened = this.resumeRun ? [] : claimMissions(this.save, { origins: true }).filter(isOriginMission);
+@@ -214,8 +206,7 @@ export default class GameScene extends Phaser.Scene {
+     if (this.resumeRun?.defeated) {
+       // Partida guardada tras perder: sin autoSave (no se puede repetir el turno), directa a la derrota
+       this.state = 'resolving';
+-      // Sin límite de espera no se podría salir con una red lenta; con el continuar gastado no hace falta esperar
+-      (this.adState.cont ? Promise.resolve() : withTimeout(warm, 3000)).then(() => this.time.delayedCall(250, () => this.sys.isActive() && this.onDefeat()));
++      this.time.delayedCall(250, () => this.sys.isActive() && this.onDefeat());
+     } else this.autoSave();
+     this.time.delayedCall(450, () => checkTips(this));
+   }
+@@ -419,8 +410,6 @@ export default class GameScene extends Phaser.Scene {
+       this.ballButtons[id] = btn;
+     });
+     this.recallBtn = makeButton(this, W - 4 - rw / 2, by, rw, bh, '▼', () => this.recallBalls(), { size: 16, ...GOLD_UI });
+-    // MAX por anuncio: abajo a la izquierda de la fila del lanzador (solo en la app)
+-    this.adBtn = makeButton(this, WALL_L + 4 + 68, LAUNCH_Y + 30, 136, 24, 'MAX', () => this.onAdMaxButton(), GOLD_UI).setDepth(10).setVisible(false);
+     this.refreshSpecials();
+   }
+ 
+@@ -623,7 +612,7 @@ export default class GameScene extends Phaser.Scene {
+       btn.icon.setVisible(!!sp);
+       if (sp) btn.icon.setTexture(`icon_${sp.type}`);
+       btn.setFill(sp ? hexToNum(ELEMENTS[sp.type].dark) : 0x1e1838, '#ffe27a');
+-      btn.setEnabled(!!sp && aim && !this.adState.pending);
++      btn.setEnabled(!!sp && aim);
+       btn.setSelected(this.selectedSlots.has(i));
+     });
+     this.maxSlotBtn.setVisible(merged);
+@@ -632,7 +621,7 @@ export default class GameScene extends Phaser.Scene {
+       this.maxSlotBtn.setLabel(`   ${upper(tr(sp.name))}\n   MAX`);
+       this.maxSlotBtn.icon.setTexture(`icon_${sp.type}`);
+       this.maxSlotBtn.setFill(hexToNum(ELEMENTS[sp.type].dark), '#ffe27a');
+-      this.maxSlotBtn.setEnabled(aim && !this.adState.pending).setSelected(this.selectedSlots.size === 2);
++      this.maxSlotBtn.setEnabled(aim).setSelected(this.selectedSlots.size === 2);
+     }
+     for (const [id, btn] of Object.entries(this.ballButtons)) {
+       const n = this.ballInv[id];
+@@ -640,19 +629,6 @@ export default class GameScene extends Phaser.Scene {
+       btn.setEnabled(n > 0 && aim);
+       btn.setSelected(this.selectedBall === id);
+     }
+-    this.refreshAdButton(aim);
+-  }
+-
+-  /** Botón «MAX n/3» (solo en la app): gris si no hay anuncio; con un MAX pagado sin lanzar, «MAX READY». */
+-  refreshAdButton(aim) {
+-    const pending = specialById(this.adState.pending);
+-    const left = MAX_AD_USES - this.adState.max;
+-    this.adBtn.setVisible(ads.available && this.state !== 'over' && (!!pending || left > 0));
+-    this.adBtn.setLabel(pending ? 'MAX READY' : tr('RANDOM MAX {0}/{1}', left, MAX_AD_USES));
+-    const grey = !pending && !ads.ready('max');
+-    this.adBtn.setFill(grey ? 0x34343c : 0x1e1838, grey ? '#8a8a96' : '#ffe27a').setSelected(!!pending && aim).setEnabled(aim);
+-    if (pending) this.launcher?.setTint(hexToNum(ELEMENTS[pending.type].light));
+-    else this.launcher?.clearTint();
+   }
+ 
+   showToast(msg, color = COLORS.inkHex) {
+@@ -1131,7 +1107,7 @@ export default class GameScene extends Phaser.Scene {
+ 
+   /** Botón MAX (los dos huecos con el mismo hechizo): se activan o desactivan juntos. */
+   toggleMaxSlot() {
+-    if (this.state !== 'aim' || this.paused || this.powers.length < 2 || this.adState.pending) return;
++    if (this.state !== 'aim' || this.paused || this.powers.length < 2) return;
+     if (this.selectedSlots.size === 2) this.selectedSlots.clear();
+     else {
+       this.selectedSlots = new Set([0, 1]);
+@@ -1143,7 +1119,7 @@ export default class GameScene extends Phaser.Scene {
+   }
+ 
+   toggleSlot(i) {
+-    if (this.state !== 'aim' || this.paused || !this.powers[i] || this.adState.pending) return;
++    if (this.state !== 'aim' || this.paused || !this.powers[i]) return;
+     if (this.selectedSlots.has(i)) this.selectedSlots.delete(i);
+     else {
+       this.selectedSlots.add(i);
+@@ -1168,21 +1144,16 @@ export default class GameScene extends Phaser.Scene {
+     if (this.state !== 'aim') return;
+     this.aimG.clear();
+     // Poderes marcados (pueden ser los dos a la vez): se gastan al lanzar.
+-    // MAX pagado con un anuncio: sale solo (los huecos ni se gastan ni cuentan) y no suma a estadísticas ni misiones de hechizos
+-    const adSpell = specialById(this.adState.pending);
+-    this.shotAd = !!adSpell;
+-    this.adState.pending = null;
+-    const slots = this.shotAd ? [] : [...this.selectedSlots].sort((a, b) => a - b);
+-    this.activeSpecials = this.shotAd ? [adSpell, adSpell] : slots.map((i) => specialById(this.powers[i])).filter(Boolean);
+-    if (!this.shotAd) this.powers = this.powers.filter((_, i) => !this.selectedSlots.has(i));
++    const slots = [...this.selectedSlots].sort((a, b) => a - b);
++    this.activeSpecials = slots.map((i) => specialById(this.powers[i])).filter(Boolean);
++    this.powers = this.powers.filter((_, i) => !this.selectedSlots.has(i));
+     this.selectedSlots.clear();
+     this.spellPending.clear();
+     if (this.activeSpecials.length) {
+       this.powerIntro(this.activeSpecials);
+-      if (!this.shotAd) this.save.bumpStat('powersUsed', this.activeSpecials.length);
+-      this.runStats.spells += this.activeSpecials.length; // con anuncio también: la partida deja de valer para «sin hechizos»
+-      if (this.shotAd) this.runStats.adSpells += 2;
+-      this.save.bestStat('bestRunSpells', this.runStats.spells - this.runStats.adSpells);
++      this.save.bumpStat('powersUsed', this.activeSpecials.length);
++      this.runStats.spells += this.activeSpecials.length;
++      this.save.bestStat('bestRunSpells', this.runStats.spells);
+       // Combinación: 2 hechizos distintos a la vez (cuenta cada pareja distinta una vez por partida)
+       const ids = this.activeSpecials.map((sp) => sp.id);
+       if (ids.length === 2 && ids[0] !== ids[1]) {
+@@ -1913,7 +1884,7 @@ export default class GameScene extends Phaser.Scene {
+       this.awardBall();
+       this.addShiny(SHINY_GAIN.legendary, x, y);
+       this.save.bumpStat('bossKills');
+-      if (this.shotMax && !this.shotAd) this.save.bumpStat('maxBossKills');
++      if (this.shotMax) this.save.bumpStat('maxBossKills');
+       this.checkMissions();
+       this.time.delayedCall(600, () => this.changeWeather());
+       this.time.delayedCall(120, () => this.riseUnder(blk));
+@@ -2967,7 +2938,6 @@ export default class GameScene extends Phaser.Scene {
+       shinyBoostTurns: this.shinyBoostTurns,
+       bossPending: this.bossPending,
+       extraLife: this.extraLife,
+-      ads: { ...this.adState },
+       launchX: this.launchX,
+       weather: this.weather?.index ?? 0,
+       stage: this.stageTheme,
+@@ -3014,7 +2984,6 @@ export default class GameScene extends Phaser.Scene {
+     this.shinyBoostTurns = run.shinyBoostTurns;
+     this.bossPending = run.bossPending;
+     this.extraLife = run.extraLife;
+-    this.adState = { ...run.ads };
+     if (run.launchX != null) this.launchX = Phaser.Math.Clamp(run.launchX, WALL_L + BALL_R, WALL_R - BALL_R);
+     this.runCaptures = run.runCaptures;
+     this.runStats = { ...this.runStats, ...run.runStats };
+@@ -3036,88 +3005,7 @@ export default class GameScene extends Phaser.Scene {
+     this.showToast(tr('Run resumed: turn {0}', this.turn), '#2a6aa8');
+   }
+ 
+-  // ---------- Anuncios voluntarios (solo en la app) ----------
+-
+-  /** Los fallos de un anuncio, en un aviso claro. */
+-  adFailText(res) {
+-    return tr(res.reason === 'closed' ? 'Ad closed early: no reward' : 'No ads right now, try later');
+-  }
+-
+-  onAdMaxButton() {
+-    if (this.state !== 'aim' || this.paused) return;
+-    const pending = specialById(this.adState.pending);
+-    if (pending) {
+-      const b = this.adBtn;
+-      showTip(this, b.x, b.y, tr('{0} MAX goes out with your next launch', tr(pending.name)), { gap: 24 });
+-      return;
+-    }
+-    if (this.adState.max >= MAX_AD_USES) return;
+-    if (!ads.ready('max')) {
+-      ads.preload('max'); // otro intento de cargar uno
+-      this.showToast('No ads right now, try later', '#a03030');
+-      return;
+-    }
+-    this.openMaxPicker();
+-  }
+-
+-  /** MAX por anuncio: se confirma, se ve el anuncio y, solo si se ve entero, se sortea el hechizo (6 de 7). */
+-  openMaxPicker() {
+-    this.paused = true;
+-    this.aiming = false;
+-    this.aimG.clear();
+-    const layer = this.add.container(0, 0).setDepth(60);
+-    layer.add(fullRect(this, 0x000000, 0.7).setInteractive());
+-    const py = 200, bw = W - 84;
+-    layer.add(makePanel(this, 24, py, W - 48, 220));
+-    layer.add(text(this, W / 2, py + 28, 'AD MAX SPELL', 16, COLORS.inkHex).setOrigin(0.5));
+-    layer.add(text(this, W / 2, py + 86, 'Watch a short ad to get a RANDOM MAX spell on your next launch.', 8, COLORS.inkHex, { wordWrap: { width: bw } }).setOrigin(0.5));
+-    let busy = false;
+-    const close = () => {
+-      layer.destroy();
+-      this.paused = false;
+-      this.refreshSpecials();
+-    };
+-    const watch = makeButton(this, W / 2 + 68, py + 178, 128, 32, 'WATCH AD', async () => {
+-      if (busy) return;
+-      busy = true;
+-      watch.setEnabled(false);
+-      const res = await ads.show('max');
+-      close();
+-      if (!res.rewarded) return this.showToast(this.adFailText(res), '#a03030');
+-      this.adState.max++;
+-      this.adState.pending = rollMaxSpell();
+-      this.selectedSlots.clear();
+-      this.refreshSpecials();
+-      this.autoSave(); // el hechizo sorteado sobrevive a salir al menú: no se vuelve a sortear
+-      this.showMaxDrawn(specialById(this.adState.pending));
+-    }, { fill: 0x8cdc7c });
+-    layer.add(makeButton(this, W / 2 - 68, py + 178, 128, 32, 'CANCEL', () => !busy && close()));
+-    layer.add(watch);
+-  }
+-
+-  /** Aviso del hechizo MAX que ha tocado. */
+-  showMaxDrawn(sp) {
+-    this.paused = true;
+-    const layer = this.add.container(0, 0).setDepth(60);
+-    layer.add(fullRect(this, 0x000000, 0.7).setInteractive());
+-    const py = 200, bw = W - 84;
+-    layer.add(makePanel(this, 24, py, W - 48, 230));
+-    layer.add(text(this, W / 2, py + 28, 'YOU GOT', 16, COLORS.inkHex).setOrigin(0.5));
+-    layer.add(this.add.image(W / 2, py + 68, `icon_${sp.type}`).setScale(4));
+-    layer.add(text(this, W / 2, py + 108, tr('{0} MAX', upper(tr(sp.name))), 12, '#b07800', { wordWrap: { width: bw } }).setOrigin(0.5));
+-    layer.add(text(this, W / 2, py + 142, tr(sp.desc), 8, '#2a6aa8', { wordWrap: { width: bw } }).setOrigin(0.5));
+-    layer.add(makeButton(this, W / 2, py + 196, 128, 32, 'OK', () => {
+-      layer.destroy();
+-      this.paused = false;
+-      this.refreshSpecials();
+-    }, { fill: 0x8cdc7c }));
+-    audio.play('shiny');
+-  }
+-
+-  /**
+-   * Derrota: si no se ha usado ya, se ofrece un anuncio para tener una posibilidad de continuar;
+-   * si no, o si no hay anuncio, fin de partida de siempre.
+-   */
++  /** Derrota: se guarda como derrotada (matar la app no la deshace) y va directa al fin de partida. */
+   onDefeat() {
+     if (this.state === 'over') return;
+     // Esperamos a que terminen las capturas en curso (igual que gameOver)
+@@ -3127,80 +3015,7 @@ export default class GameScene extends Phaser.Scene {
+     }
+     this.turnSnap = null;
+     saveRun({ ...this.snapshot(), defeated: true }); // matar la app a partir de aquí no deshace la derrota
+-    if (ads.available && !this.adState.cont && ads.ready('continue')) this.showContinueOffer();
+-    else this.gameOver();
+-  }
+-
+-  /** Cartel «ver anuncio y tirar los dados»: dice la probabilidad antes del anuncio; la tirada va después. */
+-  showContinueOffer() {
+-    const pct = Math.round(CONTINUE_CHANCE * 100);
+-    const layer = this.add.container(0, 0).setDepth(60);
+-    layer.add(fullRect(this, 0x000000, 0.7).setInteractive());
+-    const py = 170, bw = W - 84;
+-    layer.add(makePanel(this, 24, py, W - 48, 290));
+-    const title = text(this, W / 2, py + 30, 'THE GODS WAIT', 12, '#a03030').setOrigin(0.5);
+-    const body = text(this, W / 2, py + 84, tr('Watch an ad and the gods roll the dice: {0}% chance to keep playing.', pct), 8, COLORS.inkHex, { wordWrap: { width: bw } }).setOrigin(0.5);
+-    const status = text(this, W / 2, py + 132, '', 8, '#a03030', { wordWrap: { width: bw } }).setOrigin(0.5);
+-    let busy = false;
+-    const watch = makeButton(this, W / 2, py + 184, bw, 50, tr('WATCH AD\n{0}% CHANCE', pct), async () => {
+-      if (busy) return;
+-      busy = true;
+-      watch.setEnabled(false);
+-      giveUp.setEnabled(false);
+-      status.setText('');
+-      const res = await ads.show('continue');
+-      if (!res.rewarded) {
+-        busy = false;
+-        watch.setEnabled(true);
+-        giveUp.setEnabled(true);
+-        status.setText(this.adFailText(res));
+-        return;
+-      }
+-      // Anuncio visto entero: se gasta el continuar (también en el guardado) y se tira
+-      const won = rollContinue();
+-      this.adState.cont = true;
+-      // Ganar la tirada: se guarda ya la partida sin las filas de abajo y sin derrota (matar la app antes de revive no pierde el premio)
+-      saveRun(won ? reviveRun(this.snapshot(), ROWS) : { ...this.snapshot(), defeated: true });
+-      [watch, giveUp, body].forEach((o) => o.setVisible(false));
+-      title.setText(tr(won ? 'THE GODS SMILE!' : 'IT DID NOT WORK')).setColor(won ? '#2a8a40' : '#a03030');
+-      status.setText(tr(won ? 'The bottom rows vanish. Keep going!' : 'The gods stay silent. Your run ends.')).setColor(COLORS.inkHex).setY(py + 120);
+-      audio.play(won ? 'shiny' : 'gameover');
+-      this.time.delayedCall(won ? 1400 : 2000, () => {
+-        layer.destroy();
+-        if (won) this.revive();
+-        else this.gameOver();
+-      });
+-    }, { fill: 0x8cdc7c });
+-    const giveUp = makeButton(this, W / 2, py + 248, 150, 32, 'GIVE UP', () => {
+-      if (busy) return;
+-      layer.destroy();
+-      this.gameOver();
+-    });
+-    layer.add([title, body, status, watch, giveUp]);
+-  }
+-
+-  /** Continuar tras perder: desaparecen los bloques de las 3 filas de abajo (y la de la derrota), sin puntos ni capturas. */
+-  revive() {
+-    for (const b of this.blocks) {
+-      if (b.dead || b.row + b.h - 1 < ROWS - 4) continue;
+-      b.dead = true;
+-      b.godAnim?.remove();
+-      this.fxBurst(b.cont.x, b.cont.y, [0xfff4c8, COLORS.gold, 0xffffff], 8, 30, 600, -10);
+-      this.tweens.killTweensOf(b.cont);
+-      b.cont.destroy();
+-    }
+-    this.blocks = this.blocks.filter((b) => !b.dead);
+-    // Este turno no sale fila nueva: si tocaba un dios, espera al siguiente
+-    if (this.bossNow) this.bossPending = true;
+-    this.bossNow = false;
+-    this.cameras.main.flash(300, 255, 232, 150);
+-    this.fxRing(W / 2, BOARD_FLOOR_Y - 60, COLORS.gold, 90, 700, 5);
+-    this.showToast('The gods give you another chance!', '#b07800');
+-    this.state = 'aim';
+-    this.updateBossWarning();
+-    this.refreshHud();
+-    this.refreshSpecials();
+-    this.autoSave();
++    this.gameOver();
+   }
+ 
+   gameOver() {
+diff --git a/src/scenes/TitleScene.js b/src/scenes/TitleScene.js
+index a7a3ca9..def1a83 100644
+--- a/src/scenes/TitleScene.js
++++ b/src/scenes/TitleScene.js
+@@ -1,5 +1,5 @@
+ import Phaser from 'phaser';
+-import { W, H, FULL_H, SAFE_TOP, SAFE_BOTTOM } from '../config.js';
++import { W, H, FULL_H, SAFE_TOP, SAFE_BOTTOM, PRIVACY_URL, SUPPORT_URL } from '../config.js';
+ import { VERSION } from '../version.js';
+ import { CREATURES, LEGENDARIES, creatureById } from '../data/creatures.js';
+ import { loadRun, clearRun, hasRun } from '../core/run.js';
+@@ -15,7 +15,6 @@ import { pick, shuffle } from '../core/rng.js';
+ import { audio } from '../audio/audio.js';
+ import { haptics } from '../core/haptics.js';
+ import { gameServices } from '../core/gameServices.js';
+-import { ads } from '../core/ads.js';
+ 
+ // Estilo épico del menú principal: botón principal de oro y el resto oscuros con borde dorado
+ const GOLD_BTN = { fill: 0xffd84a, border: 0x6a3e0c, textColor: '#3a1c04' };
+@@ -180,8 +179,7 @@ export default class TitleScene extends Phaser.Scene {
+     const st = save.data.settings;
+     const layer = this.add.container(0, 0).setDepth(50);
+     layer.add(fullRect(this, 0x000000, 0.75).setInteractive());
+-    const more = ads.available ? 44 : 0; // sitio para «privacidad de anuncios»
+-    layer.add(makePanel(this, 24, 190, W - 48, 290 + more, EPIC_PANEL));
++    layer.add(makePanel(this, 24, 190, W - 48, 330, EPIC_PANEL));
+     layer.add(text(this, W / 2, 218, 'SETTINGS', 16, '#ffe27a').setOrigin(0.5));
+     const toggle = (y, name, key, after) => {
+       const label = () => tr(`${name} {0}`, tr(st[key] ? 'ON' : 'OFF'));
+@@ -197,11 +195,22 @@ export default class TitleScene extends Phaser.Scene {
+     toggle(304, 'GRID', 'grid');
+     toggle(344, 'AUTO SPEED', 'autoTurbo');
+     layer.add(text(this, W / 2, 396, 'Auto speed: when no orb can hit anything, they speed up on their own.', 8, '#a8b4cc', { wordWrap: { width: W - 84 } }).setOrigin(0.5));
+-    layer.add(makeButton(this, W / 2, 448 + more, 140, 30, 'CLOSE', () => layer.destroy(), DARK_BTN));
+-    // Retirar o cambiar el consentimiento de anuncios (UMP): solo si el SDK dice que hay que ofrecerlo
+-    if (ads.available) ads.refreshPrivacy().then((required) => {
+-      if (required && layer.active) layer.add(makeButton(this, W / 2, 444, 220, 32, 'AD PRIVACY', () => ads.showPrivacyOptions(), DARK_BTN));
+-    });
++    // Enlaces (se abren fuera del juego) y créditos; los enlaces solo salen si hay URL
++    const links = [[PRIVACY_URL, 'PRIVACY'], [SUPPORT_URL, 'SUPPORT']].filter(([url]) => url).map(([url, name]) => [name, () => window.open(url, '_blank')]);
++    links.push(['CREDITS', () => this.openCredits()]);
++    links.forEach(([name, fn], i) => layer.add(makeButton(this, W / 2 + (i - (links.length - 1) / 2) * 104, 440, 96, 30, name, fn, DARK_BTN)));
++    layer.add(makeButton(this, W / 2, 486, 140, 30, 'CLOSE', () => layer.destroy(), DARK_BTN));
++  }
++
++  /** Créditos: nombre, versión y las fuentes con su licencia. */
++  openCredits() {
++    const layer = this.add.container(0, 0).setDepth(55);
++    layer.add(fullRect(this, 0x000000, 0.75).setInteractive());
++    layer.add(makePanel(this, 24, 170, W - 48, 340, EPIC_PANEL));
++    layer.add(text(this, W / 2, 202, 'CREDITS', 16, '#ffe27a').setOrigin(0.5));
++    layer.add(text(this, W / 2, 262, tr('GOD BREAKER\nVersion {0}', VERSION), 8, '#e8dcc0', { align: 'center' }).setOrigin(0.5));
++    layer.add(text(this, W / 2, 360, 'Made with Phaser 4 (MIT).\nFonts: Press Start 2P and VT323, by their Project Authors, from Fontsource. SIL Open Font License 1.1.\nAll art and sound are generated by code.', 8, '#a8b4cc', { align: 'center', wordWrap: { width: W - 84 } }).setOrigin(0.5));
++    layer.add(makeButton(this, W / 2, 468, 140, 30, 'CLOSE', () => layer.destroy(), DARK_BTN));
+   }
+ 
+   /** Empezar de cero con una partida guardada: se da por terminada (cuenta para el récord). */
+diff --git a/tests/ads.test.js b/tests/ads.test.js
+deleted file mode 100644
+index 39783c0..0000000
+--- a/tests/ads.test.js
++++ /dev/null
+@@ -1,210 +0,0 @@
+-import { describe, it, expect, vi } from 'vitest';
+-import { Ads, rollContinue, rollMaxSpell, withTimeout } from '../src/core/ads.js';
+-import { ADS_CONFIG, MAX_AD_USES, CONTINUE_CHANCE, ADS_ENABLED } from '../src/config.js';
+-import { AD_MAX_SPELLS } from '../src/data/specials.js';
+-
+-const sound = () => ({ hold: vi.fn(), release: vi.fn() });
+-
+-const listeners = {};
+-function make({ enabled = true, consent = {}, fake = false } = {}) {
+-  const plugin = {
+-    requestConsentInfo: vi.fn(async () => ({ status: 'REQUIRED', isConsentFormAvailable: true, canRequestAds: false, privacyOptionsRequirementStatus: 'REQUIRED', ...consent })),
+-    showConsentForm: vi.fn(async () => ({ status: 'OBTAINED', canRequestAds: true, privacyOptionsRequirementStatus: 'REQUIRED' })),
+-    initialize: vi.fn(async () => {}),
+-    prepareRewardVideoAd: vi.fn(async () => ({})),
+-    showRewardVideoAd: vi.fn(async () => ({ type: 'coin', amount: 1 })),
+-    showPrivacyOptionsForm: vi.fn(async () => {}),
+-    addListener: vi.fn(async (ev, fn) => {
+-      listeners[ev] = fn;
+-      return { remove: vi.fn(() => delete listeners[ev]) };
+-    })
+-  };
+-  // por defecto el anuncio se cierra nada más ganar el premio
+-  plugin.showRewardVideoAd.mockImplementation(async () => {
+-    queueMicrotask(() => listeners.onRewardedVideoAdDismissed?.());
+-    return { type: 'coin', amount: 1 };
+-  });
+-  const audio = sound();
+-  return { ads: new Ads({ plugin, enabled, platform: 'ios', config: ADS_CONFIG, fake, audio }), plugin, audio };
+-}
+-
+-describe('configuración de anuncios', () => {
+-  it('solo hay ids de prueba de Google y hasta 3 MAX por partida', () => {
+-    for (const p of Object.values({ ios: ADS_CONFIG.ios, android: ADS_CONFIG.android })) {
+-      for (const id of Object.values(p)) expect(id).toMatch(/^ca-app-pub-3940256099942544\//);
+-    }
+-    expect(ADS_CONFIG.testing).toBe(true);
+-    expect(ADS_ENABLED).toBe(true);
+-    expect(MAX_AD_USES).toBe(3);
+-  });
+-
+-  it('el menú de MAX tiene 6 hechizos y no incluye Shadow Bounce', () => {
+-    expect(AD_MAX_SPELLS).toHaveLength(6);
+-    expect(AD_MAX_SPELLS).not.toContain('sombra');
+-  });
+-});
+-
+-describe('anuncios en navegador (sin plataforma nativa)', () => {
+-  it('no hacen nada ni lanzan errores', async () => {
+-    const { ads, plugin, audio } = make({ enabled: false });
+-    expect(ads.available).toBe(false);
+-    expect(ads.ready('max')).toBe(false);
+-    expect(await ads.ensureConsent()).toBe(false);
+-    expect(await ads.preload('max')).toBe(false);
+-    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'noad' });
+-    expect(await ads.refreshPrivacy()).toBe(false);
+-    expect(await ads.showPrivacyOptions()).toBe(false);
+-    await ads.warmUp();
+-    for (const fn of Object.values(plugin)) expect(fn).not.toHaveBeenCalled();
+-    expect(audio.hold).not.toHaveBeenCalled();
+-  });
+-
+-  it('la instancia por defecto en el navegador no tiene anuncios', async () => {
+-    const { ads } = await import('../src/core/ads.js');
+-    expect(ads.available).toBe(false);
+-  });
+-});
+-
+-describe('anuncios en la app', () => {
+-  it('pide el consentimiento al pulsar, ve el anuncio entero y silencia el audio', async () => {
+-    const { ads, plugin, audio } = make();
+-    expect(ads.ready('max')).toBe(true); // antes de pedir el consentimiento se da por bueno
+-    expect(plugin.requestConsentInfo).not.toHaveBeenCalled();
+-    expect(await ads.show('max')).toEqual({ rewarded: true, reason: null });
+-    expect(plugin.showConsentForm).toHaveBeenCalledOnce();
+-    expect(plugin.initialize).toHaveBeenCalledWith({ maxAdContentRating: 'ParentalGuidance' });
+-    expect(plugin.prepareRewardVideoAd).toHaveBeenCalledWith({ adId: ADS_CONFIG.ios.max, isTesting: true });
+-    expect(audio.hold).toHaveBeenCalledOnce();
+-    expect(audio.release).toHaveBeenCalledOnce();
+-    expect(ads.privacyRequired).toBe(true);
+-  });
+-
+-  it('cerrar el anuncio antes de tiempo no da premio y devuelve el audio', async () => {
+-    const { ads, plugin, audio } = make();
+-    plugin.showRewardVideoAd.mockRejectedValue({ code: 'REWARDED_AD_CANCELLED' });
+-    expect(await ads.show('continue')).toEqual({ rewarded: false, reason: 'closed' });
+-    expect(audio.release).toHaveBeenCalledOnce();
+-  });
+-
+-  it('un error al mostrar no lanza', async () => {
+-    const { ads, plugin } = make();
+-    plugin.showRewardVideoAd.mockRejectedValue(new Error('boom'));
+-    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'failed' });
+-    plugin.requestConsentInfo.mockRejectedValue(new Error('boom'));
+-    const b = make();
+-    b.plugin.requestConsentInfo.mockRejectedValue(new Error('boom'));
+-    expect(await b.ads.show('max')).toEqual({ rewarded: false, reason: 'consent' });
+-  });
+-
+-  it('sin consentimiento no se pide ningún anuncio', async () => {
+-    const { ads, plugin } = make();
+-    plugin.showConsentForm.mockResolvedValue({ status: 'REQUIRED', canRequestAds: false });
+-    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'consent' });
+-    expect(plugin.prepareRewardVideoAd).not.toHaveBeenCalled();
+-  });
+-
+-  it('sin anuncio cargado (sin conexión) devuelve noad y el botón queda en gris', async () => {
+-    const { ads, plugin } = make({ consent: { status: 'NOT_REQUIRED', canRequestAds: true } });
+-    plugin.prepareRewardVideoAd.mockRejectedValue(new Error('offline'));
+-    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'noad' });
+-    expect(plugin.showRewardVideoAd).not.toHaveBeenCalled();
+-    expect(ads.ready('max')).toBe(false);
+-  });
+-
+-  it('warmUp deja los anuncios cargados solo si ya hay consentimiento, sin formularios', async () => {
+-    const a = make();
+-    await a.ads.warmUp();
+-    expect(a.plugin.showConsentForm).not.toHaveBeenCalled();
+-    expect(a.plugin.prepareRewardVideoAd).not.toHaveBeenCalled();
+-    const b = make({ consent: { status: 'OBTAINED', canRequestAds: true } });
+-    await b.ads.warmUp();
+-    expect(b.plugin.prepareRewardVideoAd).toHaveBeenCalledTimes(2);
+-    expect(b.ads.ready('max') && b.ads.ready('continue')).toBe(true);
+-  });
+-
+-  it('privacidad de anuncios: solo si el SDK lo pide', async () => {
+-    const a = make({ consent: { privacyOptionsRequirementStatus: 'NOT_REQUIRED' } });
+-    expect(await a.ads.refreshPrivacy()).toBe(false);
+-    const b = make();
+-    expect(await b.ads.refreshPrivacy()).toBe(true);
+-    expect(await b.ads.showPrivacyOptions()).toBe(true);
+-  });
+-});
+-
+-describe('modo simulado (?debug&fakeads)', () => {
+-  it('simula visto, cerrado antes y sin anuncio', async () => {
+-    const { ads, plugin } = make({ enabled: false, fake: true });
+-    expect(ads.available).toBe(true);
+-    ads.fake = 'watch';
+-    expect(await ads.show('max')).toEqual({ rewarded: true, reason: null });
+-    ads.fake = 'closed';
+-    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'closed' });
+-    ads.fake = 'offline';
+-    expect(ads.ready('max')).toBe(false);
+-    expect(await ads.show('max')).toEqual({ rewarded: false, reason: 'noad' });
+-    for (const fn of Object.values(plugin)) expect(fn).not.toHaveBeenCalled();
+-  });
+-});
+-
+-describe('tirada de continuar', () => {
+-  it('50 %: gana por debajo y pierde en el umbral o por encima', () => {
+-    expect(CONTINUE_CHANCE).toBe(0.5);
+-    expect(rollContinue(() => 0)).toBe(true);
+-    expect(rollContinue(() => 0.499)).toBe(true);
+-    expect(rollContinue(() => 0.5)).toBe(false);
+-    expect(rollContinue(() => 0.99)).toBe(false);
+-  });
+-
+-  it('con aleatorio real sale en torno al 50 %', () => {
+-    let n = 0;
+-    for (let i = 0; i < 4000; i++) if (rollContinue()) n++;
+-    expect(n).toBeGreaterThan(1800);
+-    expect(n).toBeLessThan(2200);
+-  });
+-});
+-
+-describe('sorteo del hechizo MAX', () => {
+-  it('con aleatorio inyectado recorre los 6 hechizos y nunca sale Shadow Bounce', () => {
+-    const n = AD_MAX_SPELLS.length;
+-    const got = AD_MAX_SPELLS.map((_, i) => rollMaxSpell(() => (i + 0.5) / n));
+-    expect(got).toEqual(AD_MAX_SPELLS);
+-    expect(rollMaxSpell(() => 0)).toBe(AD_MAX_SPELLS[0]);
+-    expect(rollMaxSpell(() => 0.999999)).toBe(AD_MAX_SPELLS[n - 1]);
+-    for (let i = 0; i < 500; i++) expect(rollMaxSpell()).not.toBe('sombra');
+-  });
+-});
+-
+-describe('anuncio: espera al cierre', () => {
+-  it('no suelta el audio ni devuelve el resultado hasta el evento Dismissed, y quita el listener', async () => {
+-    const { ads, plugin, audio } = make({ consent: { canRequestAds: true } });
+-    plugin.showRewardVideoAd.mockImplementation(async () => ({ type: 'coin', amount: 1 })); // gana el premio, no cierra
+-    let result = null;
+-    const p = ads.show('continue').then((r) => (result = r));
+-    await new Promise((r) => setTimeout(r, 20));
+-    expect(result).toBeNull();
+-    expect(audio.release).not.toHaveBeenCalled();
+-    listeners.onRewardedVideoAdDismissed();
+-    await p;
+-    expect(result).toEqual({ rewarded: true, reason: null });
+-    expect(audio.release).toHaveBeenCalledTimes(1);
+-    expect(listeners.onRewardedVideoAdDismissed).toBeUndefined();
+-  });
+-});
+-
+-describe('withTimeout', () => {
+-  it('no espera sin límite a una promesa que no termina', async () => {
+-    vi.useFakeTimers();
+-    const done = vi.fn();
+-    withTimeout(new Promise(() => {}), 3000).then(done);
+-    await vi.advanceTimersByTimeAsync(2999);
+-    expect(done).not.toHaveBeenCalled();
+-    await vi.advanceTimersByTimeAsync(2);
+-    expect(done).toHaveBeenCalled();
+-    vi.useRealTimers();
+-  });
+-
+-  it('termina antes si la promesa termina, y no rechaza', async () => {
+-    await expect(withTimeout(Promise.resolve(1), 3000)).resolves.toBe(1);
+-    await expect(withTimeout(Promise.reject(new Error('x')), 3000)).resolves.toBeUndefined();
+-  });
+-});

@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>God Breaker - propuestas de cabecera</title>
+<style>
+  @font-face { font-family: "Press Start 2P"; src: url("../../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2") format("woff2"); }
+  html, body { margin: 0; background: #0a0a14; color: #ddd; font: 12px/1.4 system-ui, sans-serif; }
+  canvas { display: block; image-rendering: pixelated; }
+  #sheet { display: none; padding: 16px; width: 1680px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 402px); gap: 18px 18px; }
+  .cell h3 { margin: 0 0 4px; font-size: 13px; color: #ffd84a; }
+  .cell p { margin: 4px 0 0; color: #9aa8c8; font-size: 11px; }
+  .cur { grid-row: span 2; }
+  table { border-collapse: collapse; font-size: 11px; }
+  td, th { border: 1px solid #333a58; padding: 3px 6px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #stats { display: none; }
+</style>
+<canvas id="one" width="402" height="300"></canvas>
+<div id="sheet"></div>
+<pre id="stats"></pre>
+<script src="headers.js"></script>

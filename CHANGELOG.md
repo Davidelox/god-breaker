@@ -5,6 +5,74 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versione
 
 ## [Unreleased]
 
+### Ataque vertical en paredes y rebotes menos frenados
+- Un orbe que tras golpear la esquina de un bloque sale ≥ 95 % vertical queda marcado (`cornerVertical`); la marca se conserva mientras cada rebote (bloque, techo, pared) lo deja ≥ 95 % vertical y se borra en cuanto uno lo deja por debajo. Si con la marca llega a una pared lateral yendo hacia ella, con un 75 % de probabilidad pasa a vertical recta (vx = 0) y su contador de rebotes verticales empieza en 0; el Ataque vertical llega cuando ha rebotado 4 o 5 veces en vertical (al azar 50/50, fijado al pasar a vertical; `wallVerticalAttackAt`/`verticalAttackDue`) en vez de los 6 normales, y si la columna está vacía reintenta en cada rebote (una vez por orbe). Los tiros apuntados casi rectos desde el lanzador no cuentan. `isNearVertical`/`wallVerticalLock` en `src/core/wallVertical.js`, constantes `WALL_VERTICAL_MIN`/`WALL_VERTICAL_CHANCE`. La regla de 6 rebotes y el 2 % de esquina en vertical recta siguen igual. `BOUNCE_SLOW` 0,55 → 0,8: menos aceleración visual tras el rebote.
+
+### Cabecera del menú principal nueva
+- Se quita la placa de mármol: la «O» de «GOD» es el orbe dorado agrietado del icono con su corona de rayos girando, trozos que salen despedidos y destellos, entre laureles dorados. «G» y «D» doradas con borde oscuro; «BREAKER» claro con borde dorado. G + orbe + D tienen huecos iguales (10 px) y quedan centrados con «BREAKER»; el disco del orbe alineado con las letras (±0,5 px). Texturas creadas una sola vez (`src/gfx/titleLogo.js`, `logoTexture` en `TitleScene.js`) y solo 6 tweens en bucle. La versión pasa a una línea pequeña bajo TUTORIAL.
+- Letras nítidas: antes se dibujaban con `strokeText`/`fillText` y salían con antialias (≈17 % de píxeles con alfa parcial y ~200 colores por letra). Ahora `logoTexture` binariza la fuente pixel (tamaños múltiplos de 8) y saca contorno, aro y sombra por dilatación: 0 píxeles con alfa parcial y 11 colores. «BREAKER» pasa de 20 a 24 px (múltiplo de 8) con separación 3.
+
+### Equilibrio: dificultad (auditoría 2, `docs/auditoria-equilibrio-2.md`)
+- `HP_PER_TURN` 1,3 → 1,2 y `BOSS_HP` `20 + 8t` → `12 + 6t` (`src/config.js`): quita el muro del primer dios (turno 8) y suaviza la subida de vida. Mediana del turno final con el mismo bot y semillas: casual 26 → 33, expert 58 → 81. No se toca `HP_RAMP`, la velocidad de progreso ni los objetivos.
+- Interno, sin aviso al jugador: factor de dificultad por partida, uniforme en [1 − `DIFFICULTY_SWING`, 1 + `DIFFICULTY_SWING`] (0,45; 0 lo apaga), que multiplica `HP_PER_TURN` (`GameScene.difficulty`). Se sortea en la partida nueva y se guarda como `diff` en la partida a medias (`src/core/run.js`, sin subir `RUN_VERSION`; falta → 1, acotado al rango): continuar o seguir tras perder no lo repite. Resultados en `docs/auditoria-equilibrio-3.md`.
+- `tools/sim`: `CDP_PORT` (varios Chrome en paralelo), `resume` y `from`/`to` (trozo de las semillas) en el trabajo JSON y reintento si la página se recarga.
+
+### Menús y botones (pulido antes de publicar)
+- Menú principal: BORRAR PROGRESO pasa a Ajustes (rojo, con la misma confirmación de dos pasos). RANKINGS (Game Center) sale en el menú junto a ESTADÍSTICAS, solo en la app de iOS; fuera de iOS, ESTADÍSTICAS ocupa toda la fila y deja de salir en la pantalla de estadísticas. Columna de botones de 240 px: JUGAR/CONTINUAR (oro), NUEVA PARTIDA (suave, solo con partida guardada), rejilla 2×2 oscura, fila de ajustes y TUTORIAL abajo, centrado.
+- Idioma por defecto: en una instalación nueva (sin guardado) se usa el del dispositivo (español si `navigator.language` empieza por `es`, si no inglés); con guardado se respeta la elección. Sin cambiar el formato del guardado. `deviceLang()` en `i18n.js`, aplicado en `BootScene.js`.
+- Botones unificados: Colección y Misiones usan el estilo oscuro dorado (antes blanco); avisos de nueva partida y de borrar con panel oscuro; detalle de la Colección oscuro; alto mínimo 34 en filas de abajo, BACK/CLOSE de 150×34, `<`/`>` y filtros de 30; zona táctil mínima de 36 px (`MIN_HIT` en `ui.js`; `hit` para filas pegadas). SHOW GOLD queda marcado mientras está activo.
+- Mayúsculas en español sin tilde de vocal (`capsText()` en `i18n.js`, aplicado en `text()` y `setLabel()`): a 8 px la fuente pixel dibuja «RéCORD» y «COLECCIóN» casi como minúsculas; la Ñ y los signos ¡ ¿ se quedan. Igual en todo el juego. «RANKINGS» en español pasa a «RANKING» y «NUEVA PARTIDA» a una sola línea.
+- La entrada animada del logo (fundidos y caída de «GOD») solo ocurre la primera vez que se abre el menú; al volver de Misiones o cambiar de idioma ya está puesto (se acabó el parpadeo).
+- Menú principal reordenado: se quita el recuadro de RÉCORD y COLECCIÓN x/600 (esos datos ya salen en Estadísticas y Colección). El botón de ACOMPAÑANTES pasa a ser un botón de 240 px bajo el título (orbe y retrato a la izquierda, con la «?» si no hay ninguno), y todos los grupos se reparten con huecos iguales. Los avisos de guardado nuevo/dañado van en una banda arriba, ajustada al ancho, y ya no tapan la fila de iconos. Se borra el texto huérfano «COLLECTION {0}/{1}» de `es.js`.
+- «Capture beasts to show them here» ya no se pega al botón del título (silueta más pequeña y textos más arriba y por encima).
+
+### Preparación de la 1.0 (iPhone, sin anuncios)
+- Anuncios fuera del build: se quitan `src/core/ads.js` y sus tests, el botón MAX AL AZAR, la oferta de continuar, AD PRIVACY, la línea de la guía, `ADS_*`/`FAKE_ADS`/`CONTINUE_CHANCE` y el plugin `@capacitor-community/admob`; la derrota va directa a `gameOver()` (se sigue guardando como `defeated`). `run.js` y `MAX_AD_USES` no cambian. Copias y patch en `archive/anuncios/` (con `LEEME.md`; no se empaqueta).
+- iOS: sin claves de AdMob en `Info.plist`, `Package.swift` y `Package.resolved` solo con Capacitor; Android sin meta-data ni `AD_ID`. `PrivacyInfo.xcprivacy` (UserDefaults, CA92.1, sin tracking), `ITSAppUsesNonExemptEncryption = false`, solo iPhone (`TARGETED_DEVICE_FAMILY = 1`, sin orientaciones de iPad), barra de estado clara (`UIStatusBarStyleLightContent`).
+- Pantalla de carga propia: fondo `#0c1020` con el orbe dorado (`scripts/make-splash.mjs`), sin la «X» de Capacitor.
+- Ajustes: botones PRIVACY y SUPPORT (solo si hay URL en `PRIVACY_URL`/`SUPPORT_URL` de `config.js`; abren con `window.open`) y CREDITS (Phaser y fuentes OFL).
+- README: Game Center sin sandbox, anuncios aparcados y resumen «Publicar 1.0».
+
+### Anuncios voluntarios con recompensa (solo en la app, ids de PRUEBA)
+- Plugin `@capacitor-community/admob` 8.4.2 (versión exacta) y capa `src/core/ads.js` (misma forma que `gameServices.js`: en navegador no hace nada, nunca lanza; silencia el audio con `audio.hold()`/`release()` mientras se ve el anuncio). Ids en un solo sitio (`ADS_CONFIG` y `ADS_ENABLED` en `config.js`): solo los de prueba de Google, también el ID de app en `Info.plist` y `AndroidManifest.xml`/`strings.xml`.
+- Consentimiento UMP la primera vez que se pulsa un botón de anuncio; botón PRIVACIDAD DE ANUNCIOS en Ajustes cuando el SDK lo pide. Sin ventana ATT.
+- MAX aleatorio por anuncio: botón «RANDOM MAX n/3» (hasta 3 por partida, al apuntar; gris con aviso si no hay anuncio). Al ver el anuncio entero se sortea uno de 6 hechizos (sin Shadow Bounce), se enseña cuál ha tocado y sale solo en el siguiente lanzamiento (no usa los huecos). Si se cierra antes no hay premio ni baja el contador. Ese disparo no suma a `powersUsed` ni `maxBossKills`, y la partida deja de valer para «sin hechizos»; puntuación y clasificaciones sin cambios.
+- Continuar al perder: el cartel dice «50 % de posibilidades» antes del anuncio; la tirada se hace después. Si sale bien desaparecen las 3 filas de abajo (sin puntos ni capturas); si no, aviso «NO HA FUNCIONADO» y derrota normal. Uno por partida. La derrota pasa por `onDefeat()` y `finishRun()` se hace ya dentro de `gameOver()`.
+- Partida a medias (`run.js`): campo `ads: { max, pending, cont }` con valores por defecto, sin subir `RUN_VERSION` ni tocar `save.js`: salir al menú no reinicia el contador, el hechizo sorteado ni el continuar.
+- Modo simulado solo con `?debug&fakeads` en el navegador (`__ads.fake = 'watch' | 'closed' | 'offline'`). Una línea nueva en el tutorial. Tests: `tests/ads.test.js` y casos nuevos en `tests/run.test.js`.
+- Revisión de los anuncios: al perder, la partida se guarda como derrotada (`defeated: true`, con `cont`) en `onDefeat`/`showContinueOffer`; matar la app en la oferta, el anuncio o «IT DID NOT WORK» ya no permite repetir el turno ni otro continuar, y al volver se va directo a la derrota (sin `autoSave`). `sanitizeRun` conserva `defeated`. NEW GAME ya anotaba la partida abandonada, ahora también la derrotada. `ads.show()` espera al evento `Dismissed` (con límite de 120 s) antes de soltar el audio. `FAKE_ADS` solo en `npm run dev`. Los 2 hechizos de un MAX de anuncio no cuentan en «Spells cast in a game» (`runStats.adSpells`).
+- Segunda revisión de los anuncios: la derrota se guarda (`defeated`) en el momento de detectarla, no 250 ms después; al ganar la tirada de continuar se guarda ya la partida sin las filas de abajo y sin `defeated` (`reviveRun` en `run.js`), así matar la app antes de `revive` no pierde el premio; al volver a una derrota guardada se espera a los anuncios 3 s como mucho (`withTimeout`), nada si el continuar ya está gastado, y sin segunda carga.
+
+### Tutorial y guía
+- La guía (TUTORIAL) se rehace en 10 páginas cortas con estilo oscuro y dorado, en orden de aprendizaje: apunta y lanza, rondas, bestias, orbes de captura, hechizos, combo y MAX, dioses, bestias doradas, trucos y progreso. Cada una lleva una figura animada hecha con los mismos bloques, orbes e iconos de la partida; los números salen de los datos del juego.
+- Visor de hechizos: toca cada uno de los 7 para ver una mini animación de lo que hace, en NORMAL y en MAX.
+- Navegación sin vuelta circular: `<` desactivado en la primera, `OK` en la última, puntos de página tocables, deslizar a los lados y teclado. Transición entre páginas sin cortar las animaciones de los botones.
+- Se corrige el texto de «orbe extra +1» (vale el resto de la partida) y se añaden bestias (desde el turno 5), silueta/«!»/rareza, captura, doradas, limpiar el tablero, ataque vertical y velocidades x6/x8.
+- Botón VOLVER A VER CONSEJOS en la última página (`resetTips()` en `save.js`, sin cambiar el formato del guardado).
+- Consejos de la partida con el mismo estilo, un foco con flecha que señala el elemento del que hablan, como mucho 2 por turno, 2 consejos nuevos (orbe especial y hechizos llenos) y aviso al omitirlos. Textos en `src/data/guide.js`; dibujos en `src/gfx/guideArt.js`.
+- «SKIP TIPS» pasa a «OMITIR TODOS» y Maremoto MAX dice «3 bloques». Test nuevo `tests/guide.test.js` (traducciones, longitudes y partido NORMAL/MAX de los hechizos).
+
+### Correcciones de la revisión (bugs y visual)
+- Una captura lograda se registra al romper el bloque (colección, partida guardada, puntos y Game Center), no al acabar la animación: ya no se pierde si se sale o iOS cierra la app en ese segundo.
+- QUIT TO MENU solo aparece al apuntar; a mitad de lanzamiento la pausa solo ofrece RESUME (ya no se puede repetir el turno).
+- Cerrar la app o pulsar atrás en Android a mitad de lanzamiento ya no duplica capturas, ni deja reintentar a un dios que escapó, ni deshace una derrota: la partida guardada se pone al día al resolver cada captura y la derrota se anota al detectarla.
+- El medidor de oro vuelve a guardarse al capturar.
+- Al continuar tras una captura hecha a mitad de lanzamiento, sus puntos ya cuentan en la puntuación.
+- El modo solo lectura también protege la partida a medias (`godbreaker.run`): sin CONTINUE, y NEW GAME juega sin escribir nada. Game Center tampoco recibe datos en ese modo.
+- Continuar una partida conserva los tableros limpios y las combinaciones.
+- Un guardado de una versión más nueva se abre en solo lectura (no se escribe nada y se avisa de que hay que actualizar la app). La copia `.corrupt` de un guardado dañado también va a Preferences.
+- La micropausa frena también el lanzador (×0,15): los orbes ya no se amontonan.
+- El audio de iOS se reanuda tras una llamada o Siri (estado `interrupted`).
+- Textos en mayúsculas en español con su tilde y la Ñ (la fuente pixel sí las tiene).
+- Visual: el panel de orígenes nuevos ajusta el texto largo; los avisos van bajo la greca, en la fila vacía; MAGIA/ORO sin texto desbordado ni pegado; el cartel de fin de partida no tapa el HUD ni las barras y los bloques caídos no pasan sobre ellas; MENÚ y REINTENTAR responden al primer toque con el panel de orígenes abierto; Colección con márgenes laterales, contador sin tapar el sprite y marcos neutros en orígenes bloqueados.
+- Temblor visual de los orbes (`ORB_TREMOR` en `config.js`, 0 lo apaga): solo mueve el dibujo y la estela ~1 px con ruido lento; la física no cambia.
+
+### Clasificaciones (Game Center, solo app de iOS)
+- Plugin local en Swift (`GameServicesPlugin.swift`) y capa `src/core/gameServices.js`: sesión silenciosa de Game Center al arrancar, envío al terminar la partida a las clasificaciones de puntuación, puntuación semanal y turno máximo, y de bestias distintas al capturar una nueva. Al iniciar sesión se suben los récords anteriores (solo a las clásicas, nunca a la semanal).
+- Botón RANKINGS en ESTADÍSTICAS (solo en la app de iOS) que abre el panel de Game Center. En navegador y Android no hace nada.
+- No se envía si el guardado se recuperó dañado ni si la puntuación supera 50.000 puntos por turno.
+- Nuevo `App.entitlements` con la capacidad de Game Center.
+
 ### Sensación de impacto
 - Cada bloque roto en el mismo lanzamiento suena un poco más agudo, subiendo por una escala pentatónica (hasta 2 octavas).
 - Avisos de combo al romper 10, 25, 50, 100 y 200 bloques en un lanzamiento: «COMBO xN!» grande que entra de golpe, con chispas, sacudida, vibración y arpegio. Cada nivel tiene su color.

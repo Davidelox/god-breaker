@@ -32,6 +32,31 @@ npm run android    # compila, copia y abre el proyecto en Android Studio
 - En la app, el guardado y la partida a medias se copian también en el almacenamiento nativo (`src/core/nativeStorage.js`), y la vibración usa el motor háptico del móvil.
 - En Xcode, elige un simulador de iPhone y pulsa ▶. Para depurar la vista web: Safari del Mac → menú Desarrollo → el simulador o el iPhone.
 
+### Clasificaciones de Game Center (iOS)
+
+Solo en la app de iOS (en web y Android no hay). Código: `ios/App/App/GameServicesPlugin.swift` y `src/core/gameServices.js`.
+
+En App Store Connect (app → Game Center) hay que crear 4 clasificaciones con estos ids exactos (no se pueden borrar una vez publicadas), formato entero, orden descendente, nombres en inglés y español, y añadirlas a la versión que se envíe:
+
+| Id | Tipo | Rango de puntuación |
+|---|---|---|
+| `gb.score.alltime` | Clásica, mejor puntuación | 0 - 100.000.000 |
+| `gb.score.weekly` | Recurrente semanal, mejor | 0 - 100.000.000 |
+| `gb.turn.alltime` | Clásica, mejor | 0 - 10.000 |
+| `gb.collection` | Clásica, mejor | 0 - 1.200 |
+
+Los rangos son orientativos y holgados a propósito: estrecharlos después borra las puntuaciones que queden fuera. Ajusta el tope del cliente (`MAX_POINTS_PER_TURN`) con partidas reales.
+
+Para probar: Apple ya no tiene sandbox de Game Center. Los builds de Xcode y de TestFlight usan el servidor real con la cuenta normal del jugador, y las clasificaciones funcionan en cuanto están añadidas a la versión en App Store Connect (antes de la revisión). Las 4 se añaden a la versión 1.0 (sección Game Center → Select Leaderboards) y se envían juntas con ella. Las puntuaciones de prueba las ven los amigos de esa cuenta: al terminar, «Remove leaderboard test data». Compila con tu equipo de firma en Xcode (la capacidad Game Center ya está en `App.entitlements`) y abre RANKINGS en el menú principal. El simulador no sirve para enviar puntuaciones reales. Pasos completos: `docs/checklist-1.0.md` §3.
+
+### Anuncios (aparcados)
+
+La 1.0 sale **sin anuncios**: el código (AdMob, MAX aleatorio y continuar al perder) está guardado en `archive/anuncios/` con un `LEEME.md` que explica cómo restaurarlo. `archive/` es solo documentación y copias: no se importa ni entra en ninguna app. Diseño: `docs/anuncios.md`.
+
+### Publicar 1.0
+
+Resumen de lo que falta para la App Store (solo iPhone, sin anuncios, sin cuenta ni servidor): páginas de privacidad y soporte (rellenar `PRIVACY_URL` y `SUPPORT_URL` en `src/config.js`: los botones de Ajustes solo salen si hay URL), Game Center en App Store Connect, firma, Archive, TestFlight, ficha y envío. Todo, con pasos, requisitos y fuentes: `docs/checklist-1.0.md`.
+
 ## Hoja de sprites
 
 Con `npm run dev` en marcha, abre `http://localhost:5173/tools/bestiario.html` para ver los 600 sprites por origen.

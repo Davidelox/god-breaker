@@ -131,6 +131,7 @@ class AudioEngine {
     this.track = 'ambient';
     this.last = {};
     this.failed = false;
+    this.held = false; // silenciado por un anuncio
   }
 
   configure({ music = true, sfx = true } = {}) {
@@ -140,9 +141,9 @@ class AudioEngine {
 
   /** Debe llamarse desde un gesto del usuario (los navegadores bloquean el audio hasta entonces). */
   unlock() {
-    if (this.failed) return;
+    if (this.failed || this.held) return;
     if (this.ctx) {
-      if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume();
+      if (this.ctx.state !== 'running' && this.ctx.state !== 'closed' && !document.hidden) this.ctx.resume(); // también 'interrupted' (iOS tras llamada o Siri)
       return;
     }
     try {
@@ -172,7 +173,7 @@ class AudioEngine {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) ctx.suspend();
-        else ctx.resume();
+        else if (!this.held) ctx.resume();
       });
       if (this.musicOn) this.startMusic();
     } catch (err) {
@@ -233,6 +234,25 @@ class AudioEngine {
 
   setMood(i) {
     this.mood = ((i % MOODS.length) + MOODS.length) % MOODS.length;
+  }
+
+  /** Silencia todo mientras se ve un anuncio (suspende el contexto de audio); release() lo devuelve. */
+  hold() {
+    this.held = true;
+    try {
+      this.ctx?.suspend();
+    } catch (err) {
+      logError('audio', err);
+    }
+  }
+
+  release() {
+    this.held = false;
+    try {
+      if (this.ctx && !document.hidden) this.ctx.resume();
+    } catch (err) {
+      logError('audio', err);
+    }
   }
 
   /** 'ambient' (menús), 'battle' (partida) o 'defeat' (fin de partida). Entra al momento, desde el compás 0. */

@@ -110,8 +110,8 @@ const progress = [
   },
   { id: 'power_300', title: 'Cast 300 spells', target: 300, progress: (d) => d.stats.powersUsed },
   { id: 'shotcap_3', title: 'Capture 3 beings in one shot', target: 3, progress: (d) => d.stats.bestShotCaptures ?? 0 },
-  { id: 'bestshot_45', title: 'Destroy 45 blocks in one shot', target: 45, progress: (d) => d.stats.bestShotKills ?? 0 },
-  { id: 'vertical_50', title: 'Perform 50 vertical strikes', target: 50, progress: (d) => d.stats.verticalAttacks ?? 0 },
+  { id: 'bestshot_45', title: 'Destroy 35 blocks in one shot', target: 35, progress: (d) => d.stats.bestShotKills ?? 0 },
+  { id: 'vertical_50', title: 'Perform 30 vertical strikes', target: 30, progress: (d) => d.stats.verticalAttacks ?? 0 },
   {
     id: 'nomagic_100', title: 'Reach turn 100 without casting spells', target: 100,
     progress: (d, run) => Math.max(d.stats.bestNoMagicTurn ?? 0, run?.noMagicTurn ?? 0)
